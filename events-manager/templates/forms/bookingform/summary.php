@@ -59,7 +59,7 @@ if( $EM_Booking->get_spaces() > 0 ){
 						<span class="em-bs-qty-x">x</span> <?php echo wp_kses($name, 'em_ticket_name'); ?>
 					</div>
 					<div class="em-bs-cell-price" title="<?php esc_html_e('Price','events-manager'); ?>">
-						<?php echo esc_html($amount); ?>
+						<?php echo $amount_raw > 0 ? esc_html($amount) : esc_html__('Free','events-manager'); ?>
 					</div>
 				</div>
 			<?php endforeach; ?>
@@ -238,8 +238,8 @@ if( $EM_Booking->get_spaces() > 0 ){
 					<?php esc_html_e('Total Price','events-manager'); ?>
 				</div>
 				<div class="em-bs-cell-price">
-					<?php echo esc_html($price_summary['total']); ?>
-					<?php if( !$itemize_taxes ): ?>
+					<?php echo $total_price > 0 ? esc_html($price_summary['total']) : esc_html__('Free','events-manager'); ?>
+					<?php if( !$itemize_taxes && $total_price > 0 ): ?>
 						<span class="em-bs-total-taxes-inc"><?php esc_html_e('Taxes included', 'events-manager'); ?></span>
 					<?php endif; ?>
 				</div>

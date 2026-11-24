@@ -239,6 +239,40 @@ function em_add_get_params($url, $params=array(), $html=true, $encode=true){
 }
 
 /**
+ * Marks a link to one of our own sites with where in the plugin it was clicked, so the visit can be attributed. Links to any other site come back untouched, and utm values a link already carries are kept.
+ * @param string $url
+ * @param string $medium Where the link is shown, such as settings, notice or popup
+ * @param string $campaign What the link is for, such as a documentation page slug
+ * @param string $content Optional detail, such as which button was clicked
+ * @return string Unescaped URL
+ */
+function em_utm_url( $url, $medium, $campaign = '', $content = '' ) {
+	$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+	if ( ! preg_match( '/(^|\.)(wp-events-plugin\.com|eventsmanagerpro\.com|pxlink\.cc)$/', $host ) ) {
+		return $url;
+	}
+	$fragment = '';
+	$hash = strpos( $url, '#' );
+	if ( $hash !== false ) {
+		$fragment = substr( $url, $hash );
+		$url = substr( $url, 0, $hash );
+	}
+	$query = array();
+	parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+	$utm = array_diff_key( array_filter( array(
+		'utm_source'   => 'plugin',
+		'utm_medium'   => (string) $medium,
+		'utm_campaign' => (string) $campaign,
+		'utm_content'  => (string) $content,
+	), 'strlen' ), $query );
+	if ( $utm ) {
+		$url = rtrim( $url, '?&' );
+		$url .= ( strpos( $url, '?' ) === false ? '?' : '&' ) . http_build_query( $utm, '', '&' );
+	}
+	return $url . $fragment;
+}
+
+/**
  * Get a array of countries, translated. Keys are 2 character country iso codes. If you supply a string or array that will be the first value in the array (if array, the array key is the first key in the returned array)
  * @param mixed $add_blank
  * @return array
@@ -486,7 +520,8 @@ function em_booking_add_registration( $EM_Booking ){
     //Does this user need to be registered first?
     $registration = true;
     if( ((!is_user_logged_in() && em_get_option('dbem_bookings_anonymous')) || EM_Bookings::is_registration_forced()) && !em_get_option('dbem_bookings_registration_disable') ){
-		// Check if this is a tentative booking, meaning the booking should be made, user checks should be done, but an account isn't created until moved out of this status into an approved or pending status.
+		// A tentative booking is made and its user checks are done now, but its account is only registered once it is paid, see EM_Booking::complete_registration().
+		$tentative = !is_user_logged_in() && $EM_Booking->is_registration_tentative();
     	//find random username - less options for user, less things go wrong
     	$user_email = trim(wp_unslash($_REQUEST['user_email'])); //otherwise may fail validation
     	$username_root = explode('@', wp_kses_data($user_email));
@@ -497,8 +532,10 @@ function em_booking_add_registration( $EM_Booking ){
     	$_REQUEST['dbem_phone'] = (!empty($_REQUEST['dbem_phone'])) ? wp_kses_data($_REQUEST['dbem_phone']):''; //fix to prevent warnings
     	$_REQUEST['user_name'] = (!empty($_REQUEST['user_name'])) ? wp_kses_data($_REQUEST['user_name']):''; //fix to prevent warnings
     	$user_data = array('user_login' => $username_rand, 'user_email'=> $user_email, 'user_name'=> $_REQUEST['user_name'], 'dbem_phone'=> $_REQUEST['dbem_phone']);
-    	$id = em_register_new_user($user_data);
-    	if( is_numeric($id) ){
+    	$id = em_register_new_user($user_data, $tentative);
+    	if( $tentative && is_array($id) ){
+    		$EM_Booking->hold_registration($id);
+    	}elseif( is_numeric($id) ){
     		$EM_Person = new EM_Person($id);
     		$EM_Booking->person_id = $id;
     		$feedback = em_get_option('dbem_booking_feedback_new_user');
@@ -539,7 +576,8 @@ function em_booking_add_registration( $EM_Booking ){
  * Handles registering a new user.
  *
  * @param array associative array of user values to insert
- * @return int|WP_Error Either user's ID or error on failure.
+ * @param bool $tentative Only check the values and return them, without registering anyone.
+ * @return int|array|WP_Error Either user's ID, the checked user values for a tentative registration, or error on failure.
  */
 function em_register_new_user( $user_data, $tentative = false ) {
 	$user_data = apply_filters('em_register_new_user_pre',$user_data);
@@ -580,16 +618,16 @@ function em_register_new_user( $user_data, $tentative = false ) {
 	
 	if ( $errors->get_error_code() ) return $errors;
 
-	
+
+	if( $tentative ) {
+		// return user data which can be used later for registration, with a password only if one was chosen
+		return $user_data;
+	}
+
 	if(empty($user_data['user_pass'])){
 		$user_data['user_pass'] =  wp_generate_password( 12, false);
 	}
 
-	if( $tentative ) {
-		// return user data which can be used later for registration
-		return $user_data;
-	}
-	
 	$user_id = wp_insert_user( $user_data );
 	if ( is_numeric( $user_id ) && ! empty( $user_data['dbem_phone'] ) ) {
 		update_user_meta( $user_id, 'dbem_phone', $user_data['dbem_phone'] );

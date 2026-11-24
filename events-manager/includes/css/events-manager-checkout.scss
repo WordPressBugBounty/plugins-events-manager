@@ -1,0 +1,4 @@
+/* Events Manager: the checkout shell and the overlay it opens in, and the booking checkout arranged in it. Built on its own and loaded only where a shell root (.em-checkout) or a selector a flow adds (the booking card) is on the page, see EM\Checkout::get_asset_selectors(). */
+
+@import "partials/checkout/shell";
+@import "partials/checkout/booking";

@@ -118,7 +118,12 @@ class Consent {
 	}
 	
 	public static function get_label() {
-		return em_get_option( static::$options['label'] );
+		$label = em_get_option( static::$options['label'] );
+		// str_replace rather than sprintf so a literal % elsewhere in the text can't break the label
+		if ( is_string( $label ) && strpos( $label, '%s' ) !== false && function_exists( 'get_the_privacy_policy_link' ) ) {
+			$label = str_replace( '%s', get_the_privacy_policy_link(), $label );
+		}
+		return $label;
 	}
 	
 	/**

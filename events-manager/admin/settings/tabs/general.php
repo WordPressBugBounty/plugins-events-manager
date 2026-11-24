@@ -40,7 +40,7 @@ global $events_placeholder_tip, $locations_placeholder_tip, $categories_placehol
 				        <p>
 				        	<em>
 				        		<?php esc_html_e("Select the editor type you'd like to use for submitting content in your dashboard.", 'events-manager'); ?>
-				        		<?php echo sprintf( esc_html__('For more information see our %s.', 'events-manager'), '<a href="https://wp-events-plugin.com/documentation/events/editor/" target="_blank">' . esc_html__('documentation', 'events-manager') . '</a>' ); ?>
+				        		<?php echo sprintf( esc_html__('For more information see our %s.', 'events-manager'), '<a href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/documentation/events/editor/', 'settings', 'events-editor' ) ) . '" target="_blank">' . esc_html__('documentation', 'events-manager') . '</a>' ); ?>
 				        	</em>
 				        </p>
 				        <p>
@@ -130,6 +130,7 @@ global $events_placeholder_tip, $locations_placeholder_tip, $categories_placehol
 				em_options_radio_binary ( __( 'Enable bookings?', 'events-manager'), 'dbem_rsvp_enabled', __( 'Select yes to allow bookings and tickets for events.','events-manager') );
 				em_options_radio_binary ( __( 'Enable tags?', 'events-manager'), 'dbem_tags_enabled', __( 'Select yes to enable the tag features','events-manager') );
 				em_options_radio_binary ( __( 'Enable organizers?', 'events-manager'), 'dbem_organizers_enabled', __( 'Organizers are shared between events and hold contact details. Show them with #_EVENTORGANIZERS or #_EVENTORGANIZERSLIST.','events-manager') );
+				em_options_radio_binary ( __( 'Add event structured data?', 'events-manager'), 'dbem_schema_enabled', __( 'Adds schema.org JSON-LD to event pages so search engines can show dates, venues and ticket prices, including the schedule and upcoming dates of recurring events. Disable this if an SEO plugin already adds event structured data to your event pages.','events-manager') );
 				if( !(EM_MS_GLOBAL && !is_main_site()) ){
 					em_options_radio_binary ( __( 'Enable categories?', 'events-manager'), 'dbem_categories_enabled', __( 'Select yes to enable the category features','events-manager') );
 					if( get_option('dbem_categories_enabled') ){
@@ -233,7 +234,7 @@ global $events_placeholder_tip, $locations_placeholder_tip, $categories_placehol
 					        <?php endforeach; ?>
 				        </div>
 				        <?php endif; ?>
-				        <p><em><?php echo sprintf( esc_html__('You can allow different location types which can be assigned to an event. For more information see our %s.', 'events-manager'), '<a href="https://wp-events-plugin.com/documentation/location-types/" target="_blank">'.esc_html__('documentation', 'events-manager').'</a>'); ?></em></p>
+				        <p><em><?php echo sprintf( esc_html__('You can allow different location types which can be assigned to an event. For more information see our %s.', 'events-manager'), '<a href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/documentation/location-types/', 'settings', 'location-types' ) ) . '" target="_blank">'.esc_html__('documentation', 'events-manager').'</a>'); ?></em></p>
 			        </td>
 		        </tr>
 	        </tbody>
@@ -299,7 +300,7 @@ global $events_placeholder_tip, $locations_placeholder_tip, $categories_placehol
 				<p style="font-weight: bold; color:#ca4a1f;">
 					<?php
 					$msg = esc_html__('Google may charge you for usage, depending on how much traffic your site receives. For more information about how and where Events Manager uses the Google Maps API, and how to manage costs, please see our %s page.', 'events-manager');
-					echo sprintf($msg, '<a href="https://wp-events-plugin.com/documentation/google-maps/api-usage/?utm_source=plugin&utm_medium=settings&utm_campaign=gmaps-general">'.esc_html__('documentation', 'events-manager').'</a>');
+					echo sprintf($msg, '<a href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/documentation/google-maps/api-usage/', 'settings', 'gmaps-general' ) ) . '">'.esc_html__('documentation', 'events-manager').'</a>');
 					?>
 				</p>
 			</div>
@@ -309,14 +310,14 @@ global $events_placeholder_tip, $locations_placeholder_tip, $categories_placehol
 				?>
 				<tbody class="form-table em-google-maps-enabled">
 					<?php
-					$restrict_warning = '<strong>'. sprintf( esc_html__('WARNING : Restrict your API key to prevent unauthorized use and quota theft. See our %s page for more information.', 'events-manager'), '<a href="https://wp-events-plugin.com/documentation/google-maps/api-key/?utm_source=plugin&utm_medium=settings&utm_campaign=gmaps-api-key">'.esc_html__('documentation','events-manager').'</a>' ) . '</strong>';
-					em_options_input_text(__('Google Maps API Browser Key','events-manager'), 'dbem_google_maps_browser_key', sprintf(__('Google Maps require an API key, please see our %s page for instructions on obtaining one.', 'events-manager'), '<a href="https://wp-events-plugin.com/documentation/google-maps/api-key/?utm_source=plugin&utm_medium=settings&utm_campaign=gmaps-api-key">'.esc_html__('documentation','events-manager').'</a>') . '<br>' . $restrict_warning);
+					$restrict_warning = '<strong>'. sprintf( esc_html__('WARNING : Restrict your API key to prevent unauthorized use and quota theft. See our %s page for more information.', 'events-manager'), '<a href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/documentation/google-maps/api-key/', 'settings', 'gmaps-api-key' ) ) . '">'.esc_html__('documentation','events-manager').'</a>' ) . '</strong>';
+					em_options_input_text(__('Google Maps API Browser Key','events-manager'), 'dbem_google_maps_browser_key', sprintf(__('Google Maps require an API key, please see our %s page for instructions on obtaining one.', 'events-manager'), '<a href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/documentation/google-maps/api-key/', 'settings', 'gmaps-api-key' ) ) . '">'.esc_html__('documentation','events-manager').'</a>') . '<br>' . $restrict_warning);
 					$google_map_options = apply_filters('em_settings_google_maps_options', array(
 						'dynamic' => _x('Dynamic', 'Google Map Type', 'events-manager'),
 						'embed' => _x('Embedded', 'Google Map Type', 'events-manager')
 					));
-					$google_map_options_pro = !defined('EMP_VERSION') || version_compare(EMP_VERSION, '2.64', '<') ? '<strong>'.sprintf(__('Upgrade to %s for more options!', 'events-manager'), '<a target="_blank" href="https://wp-events-plugin.com/google-maps/static-maps/?utm_source=plugin&utm_medium=settings&utm_campaign=gmaps-types">Events Manager Pro</a>').'</strong>' : '';
-					$google_map_options_desc = sprintf(__('Google offers different map displays, each with varying prices and free usage allowance. See our %s page for more information on these display options.', 'events-manager'), '<a href="https://wp-events-plugin.com/google-maps/map-types/?utm_source=plugin&utm_medium=settings&utm_campaign=gmaps-types">'.__('documentation', 'events-manager').'</a>') .' '. $google_map_options_pro;
+					$google_map_options_pro = !defined('EMP_VERSION') || version_compare(EMP_VERSION, '2.64', '<') ? '<strong>'.sprintf(__('Upgrade to %s for more options!', 'events-manager'), '<a target="_blank" href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/google-maps/static-maps/', 'upgrade', 'gmaps-types' ) ) . '">Events Manager Pro</a>').'</strong>' : '';
+					$google_map_options_desc = sprintf(__('Google offers different map displays, each with varying prices and free usage allowance. See our %s page for more information on these display options.', 'events-manager'), '<a href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/google-maps/map-types/', 'settings', 'gmaps-types' ) ) . '">'.__('documentation', 'events-manager').'</a>') .' '. $google_map_options_pro;
 					em_options_select(__('Google Map Type', 'events-manager'), 'dbem_gmap_type', $google_map_options, $google_map_options_desc);
 					$embed_options = array('place' => __('Location name and address', 'events-manager'), 'address' => __('Address only', 'events-manager'), 'coordinates' => __('Location coordinates', 'events-manager'));
 					em_options_select(__('Embed Display Type', 'events-manager'), 'dbem_gmap_embed_type', $embed_options, __('When displaying embedded maps for a location, choose what information Google will use to generate a map from, each producing varying results.', 'events-manager'));
@@ -475,8 +476,8 @@ global $events_placeholder_tip, $locations_placeholder_tip, $categories_placehol
 		<div class="inside">
 			<div class="em-boxheader">
 				<p>
-					<?php echo sprintf( __('Push notifications for the <a href="%s">mobile app</a>. When enabled, registered devices receive real-time pushes for bookings and events on this site, and the app exposes per-type notification preferences to the user.', 'events-manager'), 'https://wp-events-plugin.com/features/mobile-apps/'); ?>
-					<?php echo sprintf( esc_html__('For more information see our %s.', 'events-manager'), '<a href="https://wp-events-plugin.com/documentation/mobile-app/" target="_blank">'.esc_html__('documentation', 'events-manager').'</a>'); ?>
+					<?php echo sprintf( __('Push notifications for the <a href="%s">mobile app</a>. When enabled, registered devices receive real-time pushes for bookings and events on this site, and the app exposes per-type notification preferences to the user.', 'events-manager'), esc_url( em_utm_url( 'https://wp-events-plugin.com/features/mobile-apps/', 'settings', 'mobile-apps' ) )); ?>
+					<?php echo sprintf( esc_html__('For more information see our %s.', 'events-manager'), '<a href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/documentation/mobile-app/', 'settings', 'mobile-app' ) ) . '" target="_blank">'.esc_html__('documentation', 'events-manager').'</a>'); ?>
 				</p>
 			</div>
 			<table class="form-table">
@@ -540,7 +541,7 @@ global $events_placeholder_tip, $locations_placeholder_tip, $categories_placehol
 		?>
 		<div class="em-boxheader">
 			<p><?php _e('This section allows you to configure parts of this plugin that will improve performance on your site and increase page speeds by reducing extra files from being unnecessarily included on pages as well as reducing server loads where possible. This only applies to pages outside the admin area.','events-manager'); ?></p>
-			<p><strong><?php _e('Warning!','events-manager'); ?></strong> <?php echo sprintf(__('This is for advanced users, you should know what you\'re doing here or things will not work properly. For more information on how these options work see our <a href="%s" target="_blank">optimization recommendations</a>','events-manager'), 'https://wp-events-plugin.com/documentation/optimization-recommendations/'); ?></p>
+			<p><strong><?php _e('Warning!','events-manager'); ?></strong> <?php echo sprintf(__('This is for advanced users, you should know what you\'re doing here or things will not work properly. For more information on how these options work see our <a href="%s" target="_blank">optimization recommendations</a>','events-manager'), esc_url( em_utm_url( 'https://wp-events-plugin.com/documentation/optimization-recommendations/', 'settings', 'optimization' ) )); ?></p>
 		</div>
             <table class="form-table">
             <tr class="em-header"><td colspan="2">

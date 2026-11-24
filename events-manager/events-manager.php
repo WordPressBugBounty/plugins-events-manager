@@ -1,7 +1,7 @@
 <?php
 /*
 Plugin Name: Events Manager
-Version: 7.6
+Version: 7.7.1
 Plugin URI: https://wp-events-plugin.com
 Description: Event registration and booking management for WordPress. Recurring events, locations, webinars, google maps, rss, ical, booking registration and more!
 Author: Pixelite
@@ -30,7 +30,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 // Setting constants
 use EM\Archetypes;
 
-define('EM_VERSION', '7.6'); //self expanatory, although version currently may not correspond directly with published version number. until 6.0 we're stuck updating 5.999.x
+define('EM_VERSION', '7.7.1'); //self expanatory, although version currently may not correspond directly with published version number. until 6.0 we're stuck updating 5.999.x
 define('EM_PRO_MIN_VERSION', '3.9'); //self expanatory
 define('EM_PRO_MIN_VERSION_CRITICAL', '3.6.0.2'); //self expanatory
 define('EM_FILE', __FILE__); //an absolute path to this directory
@@ -134,6 +134,7 @@ include( EM_DIR . '/classes/uploads/em-uploads-uploader.php' );
 //set up events as posts
 include( EM_DIR . '/classes/em-archetypes.php' );
 include( EM_DIR . '/classes/em-organizers.php' );
+include( EM_DIR . '/classes/em-event-schema.php' );
 include( EM_DIR . '/classes/em-taxonomies.php' );
 
 //include( EM_DIR . '/em-posts.php' );
@@ -165,6 +166,8 @@ include( EM_DIR . '/classes/em-list-table.php' );
 include( EM_DIR . '/classes/em-booking.php' );
 include( EM_DIR . '/classes/em-bookings.php' );
 include( EM_DIR . '/classes/em-booking-intents.php' );
+include( EM_DIR . '/classes/checkout/checkout.php' );
+include( EM_DIR . '/classes/checkout/booking-checkout.php' );
 include( EM_DIR . '/classes/em-withdrawal.php' );
 include( EM_DIR . '/classes/em-bookings-table.php' );
 include( EM_DIR . '/classes/em-list-table-events-bookings.php' );
@@ -552,6 +555,9 @@ function em_get_template_components_classes( $component ){
 			if( get_option('dbem_bookings_form_hide_dynamic') ){
 				array_unshift($component_classes, 'em-hide-dynamic');
 			}
+			break;
+		case 'booking-card': // shown in place of the booking form when the booking checkout is on
+			$show_theme_class = get_option('dbem_css_rsvp');
 			break;
 		case 'view-container':
 			$show_theme_class = 2; // not a theme wrapper, just a view wrapper
@@ -952,32 +958,32 @@ function em_admin_bar_mod($wp_admin_bar){
 }
 add_action( 'admin_bar_menu', 'em_admin_bar_mod', 21 );
 
-function em_delete_blog( $blog_id ){
+/**
+ * Adds every table on the deleted site's own prefix named em_* to the tables WordPress drops with the site, so tables from core, Pro and add-ons are all covered without keeping a list.
+ * @param string[] $tables
+ * @param int $blog_id
+ * @return string[]
+ */
+function em_wpmu_drop_tables( $tables, $blog_id ){
 	global $wpdb;
-	$prefix = $wpdb->get_blog_prefix($blog_id);
-	$wpdb->query('DROP TABLE '.$prefix.'em_events');
-	$wpdb->query('DROP TABLE '.$prefix.'em_bookings');
-	$wpdb->query('DROP TABLE '.$prefix.'em_locations');
-	$wpdb->query('DROP TABLE '.$prefix.'em_tickets');
-	$wpdb->query('DROP TABLE '.$prefix.'em_tickets_bookings');
-	$wpdb->query('DROP TABLE '.$prefix.'em_meta');
-	//per-site in plain multisite; under MS Global these are shared and any per-site copy is a leftover from before 7.4.6, so dropping by this site's prefix is right in both modes
-	$wpdb->query('DROP TABLE IF EXISTS '.$prefix.'em_timeranges');
-	$wpdb->query('DROP TABLE IF EXISTS '.$prefix.'em_event_timeslots');
-	//these are per-site only in plain multisite; under MS Global they are base-prefix/shared and must never be dropped per-blog
-	if( !EM_MS_GLOBAL ){
-		$wpdb->query('DROP TABLE IF EXISTS '.$prefix.'em_event_recurrences');
-		$wpdb->query('DROP TABLE IF EXISTS '.$prefix.'em_bookings_meta');
-		$wpdb->query('DROP TABLE IF EXISTS '.$prefix.'em_tickets_bookings_meta');
-		$wpdb->query('DROP TABLE IF EXISTS '.$prefix.'em_online_sessions');
-	}
+	$prefix = $wpdb->get_blog_prefix( $blog_id );
+	// the base prefix holds the MS Global shared tables, which are never dropped with a site
+	if( $prefix === $wpdb->base_prefix ) return $tables;
+	$em_tables = $wpdb->get_col( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $prefix . 'em_' ) . '%' ) );
+	return array_unique( array_merge( (array) $tables, $em_tables ) );
+}
+add_filter('wpmu_drop_tables', 'em_wpmu_drop_tables', 10, 2);
+
+function em_delete_blog( $blog_id ){
 	//delete events if MS Global
 	if( EM_MS_GLOBAL ){
 	    EM_Events::delete(array('limit'=>0, 'blog'=>$blog_id));
 	    EM_Locations::delete(array('limit'=>0, 'blog'=>$blog_id));
 	}
 }
-add_action('delete_blog','em_delete_blog');
+if( EM_MS_GLOBAL ){
+	add_action('delete_blog','em_delete_blog');
+}
 
 function em_activate() {
 	update_option('dbem_flush_needed',1);

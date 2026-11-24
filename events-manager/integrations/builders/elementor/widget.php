@@ -68,7 +68,7 @@ class Widget extends \Elementor\Widget_Base {
 
 	public function get_custom_help_url() {
 		$unit = $this->get_unit();
-		return ! empty( $unit['help_url'] ) ? $unit['help_url'] : 'https://wp-events-plugin.com/documentation/placeholders/';
+		return ! empty( $unit['help_url'] ) ? $unit['help_url'] : em_utm_url( 'https://wp-events-plugin.com/documentation/placeholders/', 'builder', 'placeholders' );
 	}
 
 	public function get_script_depends() {

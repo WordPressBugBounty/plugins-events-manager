@@ -39,7 +39,7 @@ class EM_Taxonomy_Frontend {
 	 */
 	public static function template($template = ''){
 		global $wp_query, $wp_the_query, $em_the_query, $post;
-		if( is_tax(static::$taxonomy_name) && !locate_template('taxonomy-'.static::$taxonomy_name.'.php') && em_get_option('dbem_cp_'. static::$option_name_plural .'_formats', true) ){
+		if( is_tax(static::$taxonomy_name) && !locate_template('taxonomy-'.static::$taxonomy_name.'.php') && !static::has_block_template() && em_get_option('dbem_cp_'. static::$option_name_plural .'_formats', true) ){
 			do_action('em_pre_'. static::$option_name .'_taxonomy_template');
 			do_action('em_pre_taxonomy_template', get_called_class(), static::$tax_class);
 			$em_the_query = $wp_the_query; //use this for situations where other plugins need to access 'original' query data, which you can switch back/forth.
@@ -111,6 +111,23 @@ class EM_Taxonomy_Frontend {
 		return $template;
 	}
 	
+	/**
+	 * Whether a block theme has its own template for this taxonomy archive, taxonomy-{taxonomy}.html or taxonomy-{taxonomy}-{slug}.html from the theme or the Site Editor, so it is left to render as a normal archive the same way taxonomy-{taxonomy}.php is.
+	 * @return bool
+	 */
+	public static function has_block_template(){
+		if( !function_exists('wp_is_block_theme') || !wp_is_block_theme() || !current_theme_supports('block-templates') ) {
+			return false;
+		}
+		$slugs = array( 'taxonomy-'. static::$taxonomy_name );
+		$term = get_queried_object();
+		if( !empty($term->slug) ) {
+			$slugs[] = 'taxonomy-'. static::$taxonomy_name .'-'. $term->slug;
+			$slugs[] = 'taxonomy-'. static::$taxonomy_name .'-'. urldecode( $term->slug );
+		}
+		return !empty( get_block_templates( array( 'slug__in' => array_unique( $slugs ) ), 'wp_template' ) );
+	}
+	
 	public static function the_content($content){
 		global $wp_query, $post;
 		$em_taxonomy_property = 'em_'. static::$option_name .'_id'; //could be em_category_name or em_tag_name
@@ -144,17 +161,22 @@ class EM_Taxonomy_Frontend {
 	    if( !$wp_query->is_main_query() ) return;
 		if( $wp_query->is_tax(static::$taxonomy_name) ){
 			//Scope is future
-			$today = current_time('mysql');
+			$today = current_time('mysql', true);
 			if( em_get_option('dbem_events_current_are_past') ){
 				$wp_query->query_vars['meta_query'][] = array( 'key' => '_event_start', 'value' => $today, 'compare' => '>=', 'type' => 'DATETIME' );
 			}else{
 				$wp_query->query_vars['meta_query'][] = array( 'key' => '_event_end', 'value' => $today, 'compare' => '>=', 'type' => 'DATETIME' );
 			}
-		  	if( em_get_option('dbem_'. static::$option_name_plural .'_default_archive_orderby') == 'title'){
+			$orderby = em_get_option('dbem_'. static::$option_name_plural .'_default_archive_orderby');
+		  	if( $orderby == 'title'){
 		  		$wp_query->query_vars['orderby'] = 'title';
 		  	}else{
+				// older installs default to an events list orderby such as "event_start_date,event_start_time,event_name", which is not a meta key and empties the archive
+				if( empty($orderby) || strpos($orderby, ',') !== false || $orderby[0] !== '_' ) {
+					$orderby = '_event_start';
+				}
 			  	$wp_query->query_vars['orderby'] = 'meta_value';
-			  	$wp_query->query_vars['meta_key'] = em_get_option('dbem_'. static::$option_name_plural .'_default_archive_orderby');
+			  	$wp_query->query_vars['meta_key'] = $orderby;
 			  	if( in_array($wp_query->query_vars['meta_key'], array('_event_start', '_event_end', '_event_start_local', '_event_end_local')) ){
 			  		$wp_query->query_vars['meta_type'] = 'DATETIME';
 			  	}

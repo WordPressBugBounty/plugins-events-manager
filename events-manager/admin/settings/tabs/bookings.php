@@ -31,7 +31,7 @@
 			$cancellation_hours_desc_2 = __('%s are also accepted, for example %s equals 1 month and 12 hours before the event starts.', 'events-manager');
 			$cancellation_hours_desc .= ' '. sprintf($cancellation_hours_desc_2, '<a href="https://www.php.net/manual/en/dateinterval.construct.php" target="_blank">'.esc_html_x('PHP date intevals', 'Refer to PHP docs for translation.', 'events-manager').'</a>', '<code>P1MT12H</code>');
 			if( (!defined('EM_DIASBLE_EMP_HINTS') || EM_DIASBLE_EMP_HINTS) && (!defined('EMP_VERSION') || version_compare('3.0.3', get_option('em_pro_version'), '>') ) ){
-				$pro_notice = sprintf(__('Need event-specific cancellation settings or support for hours after an event started? This is included in our %s.', 'events-manager'), '<a href="https://wp-events-plugin.com/features/">'.esc_html__('Pro Add-On', 'events-manager') . '</a>');
+				$pro_notice = sprintf(__('Need event-specific cancellation settings or support for hours after an event started? This is included in our %s.', 'events-manager'), '<a href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/features/', 'upgrade', 'cancellation' ) ) . '">'.esc_html__('Pro Add-On', 'events-manager') . '</a>');
 				$cancellation_hours_desc .= '<br>'. $pro_notice;
 			}elseif( defined('EMP_VERSION') && version_compare('3.0.3', get_option('em_pro_version'), '<=') ){
 				$pro_notice = esc_html__('Add a negative number or minus sign to the start of the date interval to allow cancellations after events have started.', 'events-manager');
@@ -125,6 +125,8 @@
 	<div class="inside">
 		<table class='form-table'>
 			<?php
+			em_options_radio_binary ( __( 'Book through the checkout?', 'events-manager'), 'dbem_bookings_checkout', __( 'If enabled, the event page shows a booking card with a button instead of the booking form, and the booking form opens in a checkout over the page. Recurring events and events with time slots ask for a date or a time first. Repeating events keep the booking form on the event page, as do recurring events and events with time slots in Multiple Bookings mode.', 'events-manager') );
+			em_options_radio_binary ( __( 'Choose tickets on the event page?', 'events-manager'), 'dbem_bookings_checkout_card_tickets', __( 'If enabled, the booking card lists the tickets with a total, and the checkout opens with the chosen tickets at the booking details. Events with a date or time to choose first keep the card that asks for it. Applies when booking through the checkout.', 'events-manager') );
 			em_options_radio_binary ( __( 'Display login form?', 'events-manager'), 'dbem_bookings_login_form', __( 'Choose whether or not to display a login form in the booking form area to remind your members to log in before booking.', 'events-manager') );
 			em_options_radio_binary ( __( 'Hide form until tickets selected?', 'events-manager'), 'dbem_bookings_form_hide_dynamic', __( 'If enabled, the entire booking form will show once a space is selected, or if an ticket is already pre-selected with minimum spaces.', 'events-manager') );
 			em_options_select ( __( 'Recurring Events Picker', 'events-manager'), 'dbem_recurrence_picker', ['select' => __('Dropdown Selection', 'events-manager'), 'calendar' => __('Calendar Selection', 'events-manager')], __( 'Recurring events have a picker in order to load the right booking form, choose your picker style for your booking forms.', 'events-manager') );
@@ -182,6 +184,7 @@
 		<table class='form-table'>
 			<?php
 			em_options_radio_binary ( __( 'Single ticket mode?', 'events-manager'), 'dbem_bookings_tickets_single', __( 'In single ticket mode, users can only create one ticket per event (and will not see options to add more tickets).', 'events-manager') );
+			em_options_select ( __( 'Ticket selection style', 'events-manager'), 'dbem_bookings_tickets_style', array( 'classic' => __( 'Classic (a dropdown for each ticket, in a table when there are several)', 'events-manager'), 'stepper' => __( 'Steppers (minus and plus buttons beside each ticket)', 'events-manager') ), __( 'How visitors choose the number of spaces for each ticket in the booking form. Visitors without JavaScript see the dropdowns in either style.', 'events-manager') );
 			em_options_radio_binary ( __( 'Show ticket table in single ticket mode?', 'events-manager'), 'dbem_bookings_tickets_single_form', __( 'If you prefer a ticket table like with multiple tickets, even for single ticket events, enable this.', 'events-manager') );
 			em_options_radio_binary ( __( 'Show unavailable tickets?', 'events-manager'), 'dbem_bookings_tickets_show_unavailable', __( 'You can choose whether or not to show unavailable tickets to visitors.', 'events-manager') );
 			em_options_radio_binary ( __( 'Show member-only tickets?', 'events-manager'), 'dbem_bookings_tickets_show_member_tickets', sprintf(__('%s must be set to yes for this to work.', 'events-manager'), '<strong>'.__( 'Show unavailable tickets?', 'events-manager').'</strong>').' '.__( 'If there are member-only tickets, you can choose whether or not to show these tickets to guests.','events-manager') );

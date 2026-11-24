@@ -68,11 +68,11 @@ class Addons {
 	 * A link into the store, marked so a visit that started on this screen can be told apart there. The marks describe the link, not the site.
 	 *
 	 * @param string $url
-	 * @param string $content What was clicked, such as an add-on key
+	 * @param string $campaign What was clicked, such as an add-on key
 	 * @return string
 	 */
-	public static function store_link( $url, $content ) {
-		return $url ? add_query_arg( array( 'utm_source' => 'events-manager', 'utm_medium' => 'plugin', 'utm_campaign' => 'addons-screen', 'utm_content' => $content ), $url ) : '';
+	public static function store_link( $url, $campaign ) {
+		return $url ? em_utm_url( $url, 'addons', $campaign ) : '';
 	}
 
 	/**
@@ -490,7 +490,7 @@ class Addons {
 							<?php endif; ?>
 							<a class="button" href="<?php echo esc_url( static::store_link( $plan['compare'], $key . '-features' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Compare features', 'events-manager' ); ?></a>
 							<?php if ( in_array( $plan['state'], array( 'licensed', 'active' ), true ) && $license_url ) : ?>
-								<a href="<?php echo esc_url( $license_url ); ?>"<?php echo $pro['license_url'] ? '' : ' target="_blank" rel="noopener"'; ?>><?php esc_html_e( 'View license', 'events-manager' ); ?></a>
+								<a href="<?php echo esc_url( static::store_link( $license_url, 'licenses' ) ); ?>"<?php echo $pro['license_url'] ? '' : ' target="_blank" rel="noopener"'; ?>><?php esc_html_e( 'View license', 'events-manager' ); ?></a>
 							<?php endif; ?>
 						</p>
 					<?php endif; ?>
@@ -621,14 +621,14 @@ class Addons {
 					<?php endif; ?>
 					<p class="em-addon-actions">
 						<?php if ( $sold ) : ?>
-							<a class="button button-primary" href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $item['buy'] ); ?></a>
+							<a class="button button-primary" href="<?php echo esc_url( static::store_link( $url, $item['key'] ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $item['buy'] ); ?></a>
 						<?php elseif ( $plugin['state'] === 'inactive' && current_user_can( 'activate_plugin', $plugin['plugin'] ) ) : ?>
 							<a class="button button-primary" href="<?php echo esc_url( wp_nonce_url( admin_url( 'plugins.php?action=activate&plugin=' . rawurlencode( $plugin['plugin'] ) ), 'activate-plugin_' . $plugin['plugin'] ) ); ?>"><?php esc_html_e( 'Activate plugin', 'events-manager' ); ?></a>
 						<?php elseif ( $plugin['state'] === 'missing' && ! empty( $item['free'] ) && current_user_can( 'install_plugins' ) ) : ?>
 							<a class="button button-primary" href="<?php echo esc_url( wp_nonce_url( self_admin_url( 'update.php?action=install-plugin&plugin=' . rawurlencode( $item['slug'] ) ), 'install-plugin_' . $item['slug'] ) ); ?>"><?php esc_html_e( 'Install', 'events-manager' ); ?></a>
 						<?php endif; ?>
 						<?php if ( ! $sold ) : ?>
-							<a class="button" href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Learn more', 'events-manager' ); ?></a>
+							<a class="button" href="<?php echo esc_url( static::store_link( $url, $item['key'] ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Learn more', 'events-manager' ); ?></a>
 						<?php endif; ?>
 					</p>
 				</div>
@@ -867,7 +867,7 @@ class Addons {
 			<p class="em-addon-actions">
 				<?php if ( $status['state'] === 'missing' && $plan_name && $catalogue['downloads'] ) : ?>
 					<?php // translators: %s: add-on short name ?>
-					<a class="button button-primary" href="<?php echo esc_url( $catalogue['downloads'] ); ?>"<?php echo $external; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php echo esc_html( sprintf( __( 'Download %s', 'events-manager' ), $addon['short'] ) ); ?></a>
+					<a class="button button-primary" href="<?php echo esc_url( static::store_link( $catalogue['downloads'], 'downloads' ) ); ?>"<?php echo $external; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php echo esc_html( sprintf( __( 'Download %s', 'events-manager' ), $addon['short'] ) ); ?></a>
 				<?php elseif ( $status['state'] === 'missing' ) : ?>
 					<?php if ( $buy ) : ?>
 						<?php // translators: %s: add-on short name ?>
@@ -890,13 +890,13 @@ class Addons {
 						<a class="button button-primary" href="<?php echo esc_url( $buy ); ?>"<?php echo $external; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php esc_html_e( 'Renew license', 'events-manager' ); ?></a>
 					<?php endif; ?>
 					<?php if ( $plan_name && $catalogue['licenses'] ) : ?>
-						<a class="button button-primary" href="<?php echo esc_url( $catalogue['licenses'] ); ?>"<?php echo $external; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php esc_html_e( 'Manage licenses', 'events-manager' ); ?></a>
+						<a class="button button-primary" href="<?php echo esc_url( static::store_link( $catalogue['licenses'], 'licenses' ) ); ?>"<?php echo $external; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php esc_html_e( 'Manage licenses', 'events-manager' ); ?></a>
 					<?php endif; ?>
 				<?php elseif ( $status['state'] === 'licensed' && $catalogue['account'] ) : ?>
-					<a class="button" href="<?php echo esc_url( $catalogue['account'] ); ?>"<?php echo $external; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php esc_html_e( 'Manage in your account', 'events-manager' ); ?></a>
+					<a class="button" href="<?php echo esc_url( static::store_link( $catalogue['account'], 'account' ) ); ?>"<?php echo $external; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php esc_html_e( 'Manage in your account', 'events-manager' ); ?></a>
 				<?php endif; ?>
 				<?php if ( $addon['url'] ) : ?>
-					<a class="button" href="<?php echo esc_url( $addon['url'] ); ?>"<?php echo $external; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php esc_html_e( 'Learn more', 'events-manager' ); ?></a>
+					<a class="button" href="<?php echo esc_url( static::store_link( $addon['url'], $addon['key'] ) ); ?>"<?php echo $external; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php esc_html_e( 'Learn more', 'events-manager' ); ?></a>
 				<?php endif; ?>
 			</p>
 			<?php if ( $status['state'] === 'expired' && $plan_name ) : ?>
@@ -912,7 +912,7 @@ class Addons {
 				<p class="em-addon-note">
 					<?php
 					// translators: %s: link to the downloads page
-					echo wp_kses( sprintf( __( 'Already have a license? Download the plugin from %s, upload it under Plugins > Add New Plugin, then activate your license from its settings.', 'events-manager' ), '<a href="' . esc_url( $catalogue['downloads'] ) . '" target="_blank" rel="noopener">' . esc_html__( 'your downloads page', 'events-manager' ) . '</a>' ), array( 'a' => array( 'href' => array(), 'target' => array(), 'rel' => array() ) ) );
+					echo wp_kses( sprintf( __( 'Already have a license? Download the plugin from %s, upload it under Plugins > Add New Plugin, then activate your license from its settings.', 'events-manager' ), '<a href="' . esc_url( static::store_link( $catalogue['downloads'], 'downloads' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'your downloads page', 'events-manager' ) . '</a>' ), array( 'a' => array( 'href' => array(), 'target' => array(), 'rel' => array() ) ) );
 					?>
 				</p>
 			<?php endif; ?>

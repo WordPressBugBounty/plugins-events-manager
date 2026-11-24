@@ -25,6 +25,7 @@ class Loader {
 		add_action( 'divi_module_library_modules_dependency_tree', array( static::class, 'register_divi5' ) );
 		add_action( 'divi_visual_builder_assets_before_enqueue_scripts', array( static::class, 'enqueue_divi5_builder' ) );
 		add_action( 'init', array( static::class, 'register_ajax' ) );
+		add_action( 'em_enqueue_styles', array( static::class, 'enqueue_plugin_styles' ), 10, 2 );
 	}
 
 	/**
@@ -231,6 +232,18 @@ class Loader {
 		}
 		if ( ! wp_style_is( 'events-manager', 'enqueued' ) ) {
 			\EM\Scripts_and_Styles::enqueue_public_styles();
+		}
+	}
+
+	/**
+	 * The Divi Builder plugin resets every element in its sections with selectors EM's own can't outrank, which the Divi and Extra themes don't do.
+	 *
+	 * @param array  $deps
+	 * @param string $min
+	 */
+	public static function enqueue_plugin_styles( $deps = array(), $min = '' ) {
+		if ( defined( 'ET_BUILDER_PLUGIN_ACTIVE' ) && ! defined( 'ET_BUILDER_THEME' ) ) {
+			wp_enqueue_style( 'events-manager-divi-builder', plugins_url( 'includes/css/events-manager-divi-builder' . $min . '.css', EM_FILE ), array( 'events-manager' ), EM_VERSION );
 		}
 	}
 

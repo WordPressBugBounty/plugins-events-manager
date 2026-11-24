@@ -742,6 +742,10 @@ class Service {
 		if ( !empty( $params['event_id'] ) && empty( $args['event'] ) ) {
 			$args['event'] = $params['event_id'];
 		}
+		if ( ( !empty( $args['event'] ) || !empty( $args['ticket_id'] ) ) && !isset( $params['scope'] ) ) {
+			// the default scope is the events list's (usually future), which would hide every booking of a past event asked for by id
+			$args['scope'] = 'all';
+		}
 		$bookings = \EM_Bookings::get( $args );
 		$items = array();
 		foreach ( $bookings as $EM_Booking ) {

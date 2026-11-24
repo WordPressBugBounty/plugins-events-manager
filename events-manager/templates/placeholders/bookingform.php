@@ -75,8 +75,11 @@ do_action('em_booking_form_start', $EM_Event); // do not delete
 						if( $show_tickets && ($can_book || em_get_option('dbem_bookings_tickets_show_loggedout')) ){ //show if more than 1 ticket, or if in forced ticket list view mode
 							do_action('em_booking_form_before_tickets', $EM_Event, $EM_Booking); // do not delete
 							//Show multiple tickets form to user, or single ticket list if settings enable this
-							
-							if ( $available_tickets_count == 1 && !em_get_option('dbem_bookings_tickets_single_form')) {
+
+							if( $EM_Event->get_tickets_style() === 'stepper' ){
+								//One template for one ticket or many, firing the same actions as the two templates below
+								em_locate_template('forms/bookingform/tickets-stepper.php', true, array('EM_Event' => $EM_Event, 'EM_Booking' => $EM_Booking, 'id' => $id, 'available_tickets_count' => $available_tickets_count));
+							} elseif ( $available_tickets_count == 1 && !em_get_option('dbem_bookings_tickets_single_form')) {
 								$EM_Ticket = $EM_Event->get_bookings()->get_available_tickets()->get_first();
 								em_locate_template('forms/bookingform/ticket-single.php', true, array('EM_Event' => $EM_Event, 'EM_Ticket' => $EM_Ticket, 'id' => $id));
 							} else {

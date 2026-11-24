@@ -84,7 +84,19 @@ class Privacy extends Consent {
 		// buddyboss fix since bb v1.6.0
 		if( has_filter( 'the_privacy_policy_link', 'bp_core_change_privacy_policy_link_on_private_network') ) $bb_fix = remove_filter('the_privacy_policy_link', 'bp_core_change_privacy_policy_link_on_private_network', 999999);
 		// replace privacy policy text %s with link to policy page
-		if( function_exists('get_the_privacy_policy_link') ) $label = sprintf($label, get_the_privacy_policy_link());
+		$link = function_exists('get_the_privacy_policy_link') ? get_the_privacy_policy_link() : '';
+		$label = sprintf($label, $link);
+		if ( $link === '' ) {
+			// get_the_privacy_policy_link() is empty until a policy page is set, which left the shipped
+			// wording reading "as outlined by the site ." on the booking form. The label is an operator's
+			// own option, so the gap is tidied rather than the sentence rewritten.
+			//
+			// The full stop and the comma only: French, French-Canadian and several other locales require a space before : ; ! ? and the sweep ran over the operator's own sentence in their language.
+			// And a run of whitespace collapses onto its last character rather than onto a plain space, so the non-breaking space those locales put there outlives the one the empty placeholder left beside it.
+			$label = preg_replace( '/\s+(\s)/u', '$1', $label );
+			$label = preg_replace( '/\s+([.,])/u', '$1', $label );
+			$label = trim( $label );
+		}
 		// buddyboss unfix since bb v1.6.0
 		if( !empty($bb_fix) ) add_filter( 'the_privacy_policy_link', 'bp_core_change_privacy_policy_link_on_private_network', 999999, 2 );
 		return $label;

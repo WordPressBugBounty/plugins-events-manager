@@ -360,8 +360,8 @@ function em_init_actions_start() {
 	
 	//Booking Actions
 	$booking_allowed_actions = array('bookings_approve'=>'approve','bookings_reject'=>'reject','bookings_unapprove'=>'unapprove', 'bookings_delete'=>'delete');
-	$booking_ajax_actions = array('booking_add', 'booking_add_one', 'booking_cancel', 'booking_save', 'booking_set_status', 'booking_resend_email', 'booking_modify_person', 'bookings_add_note', 'booking_form', 'booking_form_summary', 'booking_rsvp_change', 'booking_set_rsvp_status');
-	$booking_nopriv_actions = array('booking_add', 'booking_form_summary');
+	$booking_ajax_actions = array('booking_add', 'booking_add_one', 'booking_cancel', 'booking_save', 'booking_set_status', 'booking_resend_email', 'booking_modify_person', 'bookings_add_note', 'booking_form', 'booking_form_summary', 'booking_rsvp_change', 'booking_set_rsvp_status', 'booking_checkout_card', 'booking_checkout_confirmation');
+	$booking_nopriv_actions = array('booking_add', 'booking_form_summary', 'booking_checkout_card', 'booking_checkout_confirmation');
 	$booking_actions = array_merge( $booking_ajax_actions, array_keys($booking_allowed_actions) );
 	if( !empty($_REQUEST['action']) && in_array($_REQUEST['action'], $booking_actions) && (is_user_logged_in() || (in_array($_REQUEST['action'], $booking_nopriv_actions) && em_get_option('dbem_bookings_anonymous'))) ){
 		global $EM_Event, $EM_Booking, $EM_Person;
@@ -710,6 +710,17 @@ function em_init_actions_start() {
 				echo '</main>';
 			}
 			exit();
+		}elseif( $_REQUEST['action'] === 'booking_checkout_card' ){
+			// the booking card again for the event page once a booking is made in the overlay, or nothing for an event that no longer gets one, which the page then reloads to show
+			if( EM\Booking_Checkout::is_eligible($EM_Event) && $EM_Event->is_published() && $EM_Event->is_viewable() ){
+				echo EM\Booking_Checkout::output_card($EM_Event);
+			}
+			exit();
+		}elseif( $_REQUEST['action'] === 'booking_checkout_confirmation' ){
+			$return = EM\Booking_Checkout::get_confirmation_reply($EM_Booking);
+			if( !headers_sent() ) header( 'Content-Type: application/javascript; charset=UTF-8', true ); //add this for HTTP -> HTTPS requests which assume it's a cross-site request
+			echo EM_Object::json_encode(apply_filters('em_action_'.$_REQUEST['action'], $return, $EM_Booking));
+			die();
 		}
 		Archetypes::revert_current();
 
@@ -767,7 +778,7 @@ function em_init_actions_start() {
 				$conds[] = $wpdb->prepare("( location_region = '%s' )", $_REQUEST['region']);
 			}
 			$cond = (count($conds) > 0) ? "AND ".implode(' AND ', $conds):'';
-			$results = $wpdb->get_col("SELECT DISTINCT location_state FROM " . EM_LOCATIONS_TABLE ." WHERE location_state IS NOT NULL AND location_state != '' $cond ORDER BY location_state");
+			$results = $wpdb->get_col("SELECT DISTINCT location_state FROM " . EM_LOCATIONS_TABLE ." WHERE location_state IS NOT NULL AND location_state != '' AND location_status = 1 $cond ORDER BY location_state");
 			if( $_REQUEST['return_html'] ) {
 				//quick shortcut for quick html form manipulation
 				ob_start();
@@ -798,7 +809,7 @@ function em_init_actions_start() {
 				$conds[] = $wpdb->prepare("(location_state = '%s' )", $_REQUEST['state']);
 			}
 			$cond = (count($conds) > 0) ? "AND ".implode(' AND ', $conds):'';
-			$results = $wpdb->get_col("SELECT DISTINCT location_town FROM " . EM_LOCATIONS_TABLE ." WHERE location_town IS NOT NULL AND location_town != '' $cond  ORDER BY location_town");
+			$results = $wpdb->get_col("SELECT DISTINCT location_town FROM " . EM_LOCATIONS_TABLE ." WHERE location_town IS NOT NULL AND location_town != '' AND location_status = 1 $cond  ORDER BY location_town");
 			if( $_REQUEST['return_html'] ) {
 				//quick shortcut for quick html form manipulation
 				ob_start();
@@ -818,11 +829,12 @@ function em_init_actions_start() {
 		}
 		if( $_REQUEST['action'] == 'search_regions' ){
 			$results = array();
+			$conds = array(); // the states/towns branches initialise this; without it count($conds) below is count(null), a TypeError on PHP 8
 			if( !empty($_REQUEST['country']) ){
 				$conds[] = $wpdb->prepare("(location_country = '%s' )", $_REQUEST['country']);
 			}
 			$cond = (count($conds) > 0) ? "AND ".implode(' AND ', $conds):'';
-			$results = $wpdb->get_results("SELECT DISTINCT location_region AS value FROM " . EM_LOCATIONS_TABLE ." WHERE location_region IS NOT NULL AND location_region != '' $cond  ORDER BY location_region");
+			$results = $wpdb->get_results("SELECT DISTINCT location_region AS value FROM " . EM_LOCATIONS_TABLE ." WHERE location_region IS NOT NULL AND location_region != '' AND location_status = 1 $cond  ORDER BY location_region");
 			if( $_REQUEST['return_html'] ) {
 				//quick shortcut for quick html form manipulation
 				ob_start();

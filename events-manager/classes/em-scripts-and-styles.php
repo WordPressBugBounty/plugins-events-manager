@@ -416,6 +416,7 @@ class Scripts_and_Styles {
 							'processing' => em_get_option('dbem_bookings_submit_button_processing'),
 						),
 					),
+					'free' => __('Free','events-manager'), // what a booking form says in place of an amount of nothing, as its summary does
 					'update_listener' => implode( ',', apply_filters('em_booking_form_js_fields_change_match', array() )), // if anything here matches a field in the booking form, em_booking_form_updated JS Event will be triggered
 					'intent' => array(
 						'held' => __('Your spaces are held for %s while you complete your booking.', 'events-manager'),

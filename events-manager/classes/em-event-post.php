@@ -60,7 +60,7 @@ class EM_Event_Post {
 	 */
 	public static function single_template($template){
 		global $post;
-		if( !empty($post) && Archetypes::is_event( $post->post_type ) && !locate_template('single-'. $post->post_type .'.php') ){
+		if( !empty($post) && Archetypes::is_event( $post->post_type ) && !locate_template('single-'. $post->post_type .'.php') && !static::has_block_template( $post ) ){
 			if( function_exists('wp_is_block_theme')  && wp_is_block_theme() && current_theme_supports( 'block-templates' ) ) {
 				$is_block_theme = true;
 				$template_name = 'single';
@@ -84,6 +84,26 @@ class EM_Event_Post {
 			}
 		}
 		return $template;
+	}
+	
+	/**
+	 * Whether a block theme has its own template for this post, so the page template setting should leave it alone. Covers single-{post_type}.html and single-{post_type}-{slug}.html from the theme or the Site Editor, and a template picked for the post itself.
+	 * @param WP_Post $post
+	 * @return bool
+	 */
+	public static function has_block_template( $post ){
+		if( !function_exists('wp_is_block_theme') || !wp_is_block_theme() || !current_theme_supports('block-templates') ) {
+			return false;
+		}
+		if( get_page_template_slug( $post ) ) {
+			return true;
+		}
+		$slugs = array( 'single-'. $post->post_type );
+		if( $post->post_name ) {
+			$slugs[] = 'single-'. $post->post_type .'-'. $post->post_name;
+			$slugs[] = 'single-'. $post->post_type .'-'. urldecode( $post->post_name );
+		}
+		return !empty( get_block_templates( array( 'slug__in' => array_unique( $slugs ) ), 'wp_template' ) );
 	}
 	
 	public static function post_class( $classes, $class, $post_id ){
@@ -266,6 +286,10 @@ class EM_Event_Post {
 		        $term = get_term_by('id', $wp_query->query_vars[EM_TAXONOMY_CATEGORY], EM_TAXONOMY_CATEGORY);
 		        $wp_query->query_vars[EM_TAXONOMY_CATEGORY] = ( $term !== false && !is_wp_error($term) )? $term->slug:0;
 		    }
+		}
+		// front-end event category and tag archives take their scope and order from EM_Taxonomy_Frontend::parse_query()
+		if( !is_admin() && !empty($wp_query) && $wp_query->is_main_query() && $wp_query->is_tax( array(EM_TAXONOMY_CATEGORY, EM_TAXONOMY_TAG) ) ) {
+			return;
 		}
 		// Scoping and other filters
 		if( !empty($wp_query->query_vars['post_type']) && ($wp_query->query_vars['post_type'] == EM_POST_TYPE_EVENT || $wp_query->query_vars['post_type'] == 'event-recurring') && (empty($wp_query->query_vars['post_status']) || !in_array($wp_query->query_vars['post_status'],array('trash','pending','draft'))) ) {

@@ -11,7 +11,7 @@ if( EMP_VERSION < 2.377 && (!defined('EMP_2376_FIXED') || !EMP_2376_FIXED) ){
 		?>
 		<div class="error">
 			<p>Due to some inevitable changes to some code in Events Manager, it is necessary to use Pro 2.3.7.7 or later. We have disabled the Pro plugin as a safety precaution.</p>
-			<p><a href="https://wp-events-plugin.com/blog/2014/04/15/important-changes-to-5-5-3-and-pro-2-3-8-versions/">Click here for detailed information about this change</a>, which includes some simple instructions for fixing older versions of Pro without requiring an update. </p>
+			<p><a href="<?php echo esc_url( em_utm_url( 'https://wp-events-plugin.com/blog/2014/04/15/important-changes-to-5-5-3-and-pro-2-3-8-versions/', 'notice', 'pro-compat-5-5-3' ) ); ?>">Click here for detailed information about this change</a>, which includes some simple instructions for fixing older versions of Pro without requiring an update. </p>
 			<p><?php echo EM_COMPAT_MESSAGE_BE_GONE; ?></p>
 		</div>
 		<?php
@@ -26,7 +26,7 @@ if( version_compare(EMP_VERSION, '3.0', '<') && (!defined('EMP_3_FIXED') || !EMP
 		?>
 		<div class="error">
 			<p>Due to some inevitable changes to some code in Events Manager 6.1, it is necessary to use Pro 3.0 or later, this change affects attendee forms.</p>
-			<p><a href="https://wp-events-plugin.com/documentation/v6-migration/">Click here for more information about these changes</a>, which includes a line of code you can use for fixing older versions of Pro without requiring an update. </p>
+			<p><a href="<?php echo esc_url( em_utm_url( 'https://wp-events-plugin.com/documentation/v6-migration/', 'notice', 'v6-migration' ) ); ?>">Click here for more information about these changes</a>, which includes a line of code you can use for fixing older versions of Pro without requiring an update. </p>
 			<p>You can remove this specific critical message by adding <code>define('EMP_3_FIXED', true);</code> to your wp-config.php file.</p>
 			<p><?php echo EM_COMPAT_MESSAGE_BE_GONE; ?></p>
 		</div>

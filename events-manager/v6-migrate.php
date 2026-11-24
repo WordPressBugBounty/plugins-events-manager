@@ -112,7 +112,7 @@ class EM_v6_Migration {
 					<?php endif; ?>
 					<p><?php esc_html_e('Welcome to Events Manager v6! This latest update includes some major UI improvements, which requires you to update your formats.', 'events-manager'); ?></p>
 					<p><?php esc_html_e("To help with the transition, we're providing you with a Preview mode you can activate below, which will temporarily use our new formatting options only for you to see (other site visitors will see your site as usual). If you're happy with the changes, you can switch over completely, or revert individual formats within these settings pages.",'events-manager'); ?></p>
-					<p><?php echo sprintf(esc_html__("More information about migrating to v6 can be found %s.",'events-manager'), '<a href="https://wp-events-plugin.com/documentation/v6-migration/" target="_blank">'.esc_html__('here', 'events-manager').'</a>'); ?></p>
+					<p><?php echo sprintf(esc_html__("More information about migrating to v6 can be found %s.",'events-manager'), '<a href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/documentation/v6-migration/', 'migration', 'v6-migration' ) ) . '" target="_blank">'.esc_html__('here', 'events-manager').'</a>'); ?></p>
 					<p>
 						<?php if( $v6 === 'p' ): ?>
 						<a href="<?php echo esc_url(add_query_arg('do', 'preview-disable', $url)); ?>" class="button-primary button em-tooltip" aria-label="<?php esc_html_e('Revert to viewing your previously saved fromats.', 'events-manager'); ?>"><?php echo sprintf(esc_html__('%s Preview Mode', 'events-manager'), esc_html__('Disable', 'events-manager')); ?></a>

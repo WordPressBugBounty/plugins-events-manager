@@ -960,6 +960,17 @@ class EM_Event extends EM_Object{
 		$option = em_get_option($option_name, $default);
 		return apply_filters('em_event_get_option', $option, $option_name, $default, $this);
 	}
+
+	/**
+	 * How the booking form lists this event's tickets, from the dbem_bookings_tickets_style option: 'classic' (forms/bookingform/ticket-single.php or tickets-list.php) or 'stepper' (forms/bookingform/tickets-stepper.php).
+	 *
+	 * @return string
+	 */
+	public function get_tickets_style(){
+		$style = $this->get_option('dbem_bookings_tickets_style') === 'stepper' ? 'stepper' : 'classic';
+		$style = apply_filters('em_event_get_tickets_style', $style, $this);
+		return $style === 'stepper' ? 'stepper' : 'classic';
+	}
 	
 	/**
 	 * Retrieve event information via POST (only used in situations where posts aren't submitted via WP)
@@ -2204,7 +2215,7 @@ class EM_Event extends EM_Object{
 	}
 	
 	/**
-	 * Whether this event's post is password-protected and the current visitor hasn't unlocked it. Anyone who can manage the event sees it regardless, matching how location map balloons already behave.
+	 * Whether this event's post is password-protected and the current visitor hasn't unlocked it. Postless recurrences and timeslots answer for the event they belong to. Anyone who can manage the event sees it regardless, matching how location map balloons already behave.
 	 * @return boolean
 	 */
 	public function password_required(){
@@ -2217,6 +2228,8 @@ class EM_Event extends EM_Object{
 			}
 			$required = post_password_required( $this->post_id ) && !$this->can_manage('edit_events','edit_others_events');
 			if ( !empty($switch_back) ) restore_current_blog();
+		} elseif ( $this->get_parent() ) {
+			$required = $this->get_parent()->password_required();
 		}
 		return apply_filters('em_event_password_required', $required, $this);
 	}
@@ -2227,8 +2240,9 @@ class EM_Event extends EM_Object{
 	 */
 	public function is_viewable(){
 		$EM_Event = $this;
-		if ( empty($EM_Event->post_id) && $this->get_parent() ) {
-			$EM_Event = $this->get_parent();
+		// a timeslot of a recurrence is two steps from the recurring event's post
+		while ( empty($EM_Event->post_id) && $EM_Event->get_parent() ) {
+			$EM_Event = $EM_Event->get_parent();
 		}
 		$viewable = false;
 		if ( !empty($EM_Event->post_id) ) {
@@ -2382,6 +2396,15 @@ class EM_Event extends EM_Object{
 		return apply_filters('em_event_get_active_status', $status, $this);
 	}
 	
+	/**
+	 * Whether this event (or timeslot) has been cancelled, which only applies when event statuses are enabled. An unset status counts as active, as it does in event searches.
+	 * @return bool
+	 */
+	public function is_cancelled(){
+		$cancelled = $this->get_option('dbem_event_status_enabled') && $this->event_active_status !== null && (int) $this->event_active_status === 0;
+		return apply_filters('em_event_is_cancelled', $cancelled, $this);
+	}
+
 	/**
 	 * Returns an EM_Categories object of the EM_Event instance.
 	 * @return EM_Categories
@@ -3846,7 +3869,9 @@ class EM_Event extends EM_Object{
 		$url = str_replace('event_url', urlencode($this->get_permalink()), $url);
 		$url = str_replace('event_timezone', urlencode($this->event_timezone), $url); // Google specific
 		//calculate URL length so we know how much we can work with to make a description.
-		if( !empty($this->post_excerpt) ){
+		if( $this->password_required() ){
+			$description = ''; // a password-protected event's description must not leak through the Add to Calendar link URLs (details=/body=), which the calendar-day page renders before the visibility gate
+		}elseif( !empty($this->post_excerpt) ){
 			$description = $this->post_excerpt;
 		}else{
 			$matches = explode('<!--more', $this->post_content);
@@ -3862,6 +3887,9 @@ class EM_Event extends EM_Object{
 	}
 
 	function output_booking_form() {
+		if( \EM\Booking_Checkout::is_eligible( $this ) && !\EM\Booking_Checkout::is_checkout_request() ){
+			return \EM\Booking_Checkout::output_card( $this );
+		}
 		if( !defined('EM_XSS_BOOKINGFORM_FILTER') && locate_template('plugins/events-manager/placeholders/bookingform.php') ){
 			//xss fix for old overridden booking forms
 			add_filter('em_booking_form_action_url','esc_url');
@@ -4370,7 +4398,7 @@ class EM_Event extends EM_Object{
 		}
 		if( $this->has_location() ) {
 			$EM_Location = $this->get_location();
-			if ( empty($this->location_id) || $EM_Location->is_viewable() ) $event['location'] = $EM_Location->to_api();
+			if ( empty($this->location_id) || ( $EM_Location->is_viewable() && !$EM_Location->password_required() ) ) $event['location'] = $EM_Location->to_api(); // a password-protected venue must not be embedded; a direct REST location read already returns 403 for it, and EM_Location::is_viewable() does not gate the password on its own
 		}elseif( $this->has_event_location() ){
 			$event['location_type'] = $this->event_location_type;
 			$event['location'] = $this->get_event_location()->to_api();

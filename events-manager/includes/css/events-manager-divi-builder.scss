@@ -1,0 +1,4 @@
+// The Divi Builder plugin (not the Divi theme) resets every element inside its sections with #et-boc .et-l selectors, which outrank EM's class selectors, so EM's front-end styles are repeated under that scope and only loaded on that route.
+body.et-db #et-boc .et-l {
+	@import "events-manager";
+}

@@ -48,7 +48,7 @@ class MCP_Admin {
 						// The postbox <h3> is the section title, so suppress the drop-in's own heading.
 						'heading'     => '',
 						'server_path' => MCP_Server::server_path(),
-						'docs_url'    => static::DOCS_URL,
+						'docs_url'    => em_utm_url( static::DOCS_URL, 'settings', 'ai' ),
 						'intro'       => __( 'Connect Events Manager to MCP-compatible AI clients (Claude, Cursor, ChatGPT custom connectors, VS Code, Codex) by exposing Events Manager Abilities through the WordPress MCP Adapter. Clients authenticate through a one-click consent screen and a refreshable Application Password — no manual key juggling.', 'events-manager' ),
 					) );
 				} else {

@@ -356,6 +356,10 @@ class EM_Ticket extends EM_Object {
 		//First the person
 		if($this->validate() && $this->can_manage() ){
 			//Now we save the ticket
+			if ( !empty( $this->ticket_meta['recurrences'] ) && $this->get_event()->is_individual() ) {
+				// single events have absolute dates, so drop relative rules left behind by occurrences detached before they were stripped on detach
+				unset( $this->ticket_meta['recurrences'] );
+			}
 			$this->save_recurrences_v7(); // so that v7 is flagged here
 			$data = $this->to_array(true); //add the true to remove the nulls
 			if( !empty($data['ticket_meta']) ) $data['ticket_meta'] = serialize($data['ticket_meta']);
@@ -599,7 +603,7 @@ class EM_Ticket extends EM_Object {
 		if( isset($this->is_available) && !$ignore_member_restrictions && !$ignore_guest_restrictions && !$ignore_spaces && $user === null ) return apply_filters('em_ticket_is_available',  $this->is_available, $this, false, false, false, null); //save extra queries if doing a standard check
 		$is_available = false;
 		$EM_Event = $this->get_event();
-		if( $EM_Event->get_active_status() !== 0 ){
+		if( !$EM_Event->is_cancelled() ){
 			if( $user === null ){
 				$user = is_user_logged_in() ? wp_get_current_user() : false;
 			}
@@ -1026,11 +1030,25 @@ class EM_Ticket extends EM_Object {
 	 */
 	public function detach() {
 		global $wpdb;
+		$result = false;
 		if ( $this->ticket_parent ) {
 			$sql = static::detach_parent_sql( $this->ticket_parent, [ $this->ticket_id ] );
-			return $wpdb->query( $sql ) !== false;
+			if ( $wpdb->query( $sql ) === false ) {
+				return false;
+			}
+			$this->ticket_parent = null;
+			$result = true;
 		}
-		return false;
+		// relative availability rules belong to the recurring event, copied from the parent or kept from older recurrences they would replace this ticket's own dates with today's
+		if ( $this->ticket_id ) {
+			$ticket_meta = EM_Object::maybe_unserialize( $wpdb->get_var( $wpdb->prepare( 'SELECT ticket_meta FROM ' . EM_TICKETS_TABLE . ' WHERE ticket_id=%d', $this->ticket_id ) ) );
+			if ( is_array( $ticket_meta ) && array_key_exists( 'recurrences', $ticket_meta ) ) {
+				unset( $ticket_meta['recurrences'] );
+				$wpdb->update( EM_TICKETS_TABLE, [ 'ticket_meta' => $ticket_meta ? serialize( $ticket_meta ) : null ], [ 'ticket_id' => $this->ticket_id ] );
+			}
+			$this->ticket_meta = is_array( $ticket_meta ) ? $ticket_meta : [];
+		}
+		return $result;
 	}
 
 	/**

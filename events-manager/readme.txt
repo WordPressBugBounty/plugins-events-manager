@@ -5,7 +5,7 @@ Tags: events, calendar, tickets, bookings, appointments
 Text Domain: events-manager
 Requires at least: 6.1
 Tested up to: 7.1
-Stable tag: 7.6
+Stable tag: 7.7.1
 Requires PHP: 7.4
 License: GPLv2
 
@@ -13,33 +13,39 @@ Events calendar and booking system: bookings, reservations, appointments, schedu
 
 == Description ==
 
-Events Manager is a full-featured event calendar and booking system for WordPress: bookings, reservations, appointments, scheduling, event registration and ticketing, ideal for everything from simple meetups to full-scale event planning. Schedule one-off dates, recurring series or timeslots, take online bookings and sell tickets, all from one plugin built with flexibility, reliability and powerful features in mind.
+Events Manager is a full-featured event calendar and booking system for WordPress: bookings, reservations, appointments, scheduling, event registration and ticketing, ideal for everything from simple meetups to full-scale event planning. Schedule one-off dates, recurring series or timeslots, take online bookings and sell tickets, all from one plugin built to be flexible and reliable.
 
 * [Demo](https://eventsmanager.site)
 * [Documentation](http://wp-events-plugin.com/documentation/)
-* [Tutorials](http://wp-events-plugin.com/tutorials/)
+* [Tutorials](https://wp-events-plugin.com/documentation/tutorials/)
 
 = Main Features =
 
+* **NEW** Booking checkout: a booking card on the event page opens a checkout with ticket steppers, an order summary and the confirmation in one place, for single, recurring and timeslot events
+* **NEW** Structured data (schema.org JSON-LD) on every event page, so search engines can read its dates, venue and tickets
+* **NEW** Native widgets and modules for Elementor, Beaver Builder, Divi and WPBakery Page Builder: events list, calendar and locations, plus the bookings cart with Pro
 * **NEW** Migrate from The Events Calendar: events, venues, organizers, categories, tags, tickets and attendees, keeping your existing web addresses
 * **NEW** Import events, locations and organizers from a CSV file
 * **NEW** Hybrid events: sell in-person and online tickets for the same event, with virtual locations and links hidden until shortly before the start
 * **NEW** Spaces held for visitors while they complete the booking form
 * **NEW** Event organizers
-* **NEW** Integrate easily with your favourite AI via MCP, unlock the power of AI-powered Events!
-* **NEW** API Rest Integration
-* **NEW** EU Compliance Tools for ["Right of withdrawal" (EU 'Widerrufsbutton')](https://wp-events-plugin.com/documentation/compliance/right-of-withdrawal/)
+* **NEW** WP-CLI commands for events, locations and bookings
+* **NEW** Translations for over 90 languages included with the plugin
+* Connect ChatGPT, Claude or any MCP-compatible AI assistant to create and manage events and bookings
+* REST API with OAuth authentication
+* EU Compliance Tools for ["Right of withdrawal" (EU 'Widerrufsbutton')](https://wp-events-plugin.com/documentation/compliance/right-of-withdrawal/)
 * Beautiful calendars, search pages, lists, grids and booking forms to enhance your site events.
 * Availability and reservation calendar: real-time availability per event, ticket and timeslot, shown on booking forms and exposed via the REST API
 * Easy event registration and booking forms (single day with start/end times), with custom form fields in Pro
 * Recurring and long (multi-day) event registration
  * Build complex recurrence patterns with exclusion/blackout dates
-* **NEW** Multiple time slots (timeslots) within the day for events with advanced creation options, so any event can work as a simple appointment scheduler
+* Multiple time slots (timeslots) within the day for events with advanced creation options, so any event can work as a simple appointment scheduler
  * Overlapping timeslots
  * Buffer between timeslots
  * Appointment booking with buffers between slots and capacity per slot
  * Class and session timetables: a timetable built from timeslots, recurring events and calendar or list views
 * Bookings and attendee management: approvals and rejections, attendee lists, CSV export and confirmation emails
+* My Bookings page where attendees see their bookings and cancel within the cut-off you set
 * A complete booking and reservation system for events and timeslots, with online booking for members or guests and payments via PayPal, Stripe, Square and more (Pro)
 * Sell tickets online with multiple ticket types, pricing and availability limits per ticket (payments via Pro)
 * Event ticketing with PDF tickets by email, check in/out and QR scanning on your phone (Pro)
@@ -79,10 +85,9 @@ Events Manager is a full-featured event calendar and booking system for WordPres
 * Compatible with SEO plugins
 * Timezone Support - create events in different timezones
 * Plenty of template tags and shortcodes for use in your posts and pages
-* Gutenberg block editor support, with native blocks for the Events Calendar, Events List, and Locations List, usable in posts, pages, the site editor and the widget editor
+* Block editor support, with native blocks for the Events Calendar, Events List, and Locations List, usable in posts, pages, the site editor and the widget editor
 * Actively maintained and supported
 * Lots of documentation and tutorials
-* **NEW** Gutenberg Supported
 * And much more!
 
 = Use Cases =
@@ -125,6 +130,9 @@ We provide the tools to [help you be GDPR compliant](http://wp-events-plugin.com
 
 We have a premium [Pro add-on for Events Manager](http://eventsmanagerpro.com/gopro/) which not only demonstrates the flexibility of Events Manager, but also adds some important features including but not limited to:
 
+* **NEW** Payment methods, deposits, coupons and attendee forms inside the booking checkout, with a cart checkout in Multiple Bookings mode
+* **NEW** Apple Wallet and Google Wallet passes for tickets, with no Apple or Google developer accounts to set up and your own pass designs
+* **NEW** Reserved seating: draw your venue as a seat map, let visitors take the best seats together or choose their own, and manage every event from a live chart (Seats add-on, included in Pro Plus)
 * WooCommerce integration ([sold separately](https://pxlink.cc/wc))
 * PayPal, Stripe, Authorize.net, Square, Xero and Offline Payments
 * Custom booking forms
@@ -133,8 +141,19 @@ We have a premium [Pro add-on for Events Manager](http://eventsmanagerpro.com/go
 * Printable Invoices and Tickets
 * Send PDF tickets/invoices by email automatically
 * QR code check-in and ticket scanner: scan tickets on your phone and check attendees in or out
-* iOS phone app for organisers: manage bookings and check attendees in on the go (Android app coming soon)
+* iOS and Android app for organizers: manage bookings and check attendees in on the go (included with Pro Plus)
 * Waitlist / waiting list for sold-out events and tickets
+* Deposits and partial payments, with the balance paid later and automatic balance reminders
+* Payment page and payment links, so a booking can be paid later from My Bookings, an email, SMS or WhatsApp
+* Multiple bookings in one checkout, with a cart
+* Manual bookings for phone and walk-in customers, and moving bookings to another event or date
+* Pay to post: charge a fee to publish front-end event submissions, with featured listings, posting credits and claim links
+* Booking extras: priced extras such as meals, equipment hire or merchandise, with optional stock
+* Membership tickets for Paid Memberships Pro, MemberPress, WooCommerce Memberships and ARMember
+* Attendance certificates as PDFs, with a verification link
+* Saved attendees, so returning bookers pick people they booked for before instead of retyping the attendee form
+* Digital signatures and waivers on booking forms, with a sealed audit record
+* Per-event cancellation rules, automatic cancellation below a minimum capacity, and gateway refunds recorded on the booking
 * Automation - ultimate flexibility in automation!
  * Triggers:
   * X time before/after events start
@@ -148,18 +167,20 @@ We have a premium [Pro add-on for Events Manager](http://eventsmanagerpro.com/go
 * SMS reminders, WhatsApp and Telegram reminders, notifications and interactive flows via the Events Manager Connect add-on
 * Coupon and discount codes
 * Custom booking email per event and gateway
+* Paid add-ons, included in Pro Plus: [Events Manager I/O](https://wp-events-plugin.com/add-ons/events-manager-i-o/) for scheduled imports and exports, [Events Manager Connect](https://wp-events-plugin.com/add-ons/events-manager-connect/) for SMS, WhatsApp and Telegram, [Zoom Pro](https://wp-events-plugin.com/add-ons/events-manager-zoom-pro/) and [Online Venues](https://wp-events-plugin.com/add-ons/events-manager-online-venues/) for Teams, Google Meet, YouTube Live and Facebook Live
 * Faster support via private Pro forums
 
 For more information or to go pro, [visit our plugin website](http://wp-events-plugin.com/features/).
 
 = Additional Plugin Integrations =
 
-Whilst there's many third party integrations with our own plugin, here's some we've integrated ourselves!
+There are many third-party integrations with Events Manager. These are the ones we built ourselves:
 
 * Included in Events Manager (automatic integration)
  * [BuddyPress](https://wordpress.org/plugins/buddypress/)
  * [WP FullCalendar](https://wordpress.org/plugins/wp-fullcalendar/)
  * [Thrive Automator](https://wordpress.org/plugins/thrive-automator/)
+ * [Elementor](https://wordpress.org/plugins/elementor/), Beaver Builder, Divi and WPBakery Page Builder
 * Additional Add-Ons
  * [Zoom](https://wordpress.org/plugins/events-manager-zoom/)
  * [WPML Multilingual Sites](https://wordpress.org/plugins/events-manager-wpml/)
@@ -231,6 +252,45 @@ See our [FAQ](http://wp-events-plugin.com/documentation/faq/) page for help with
 18. Grid view for displaying your upcoming events at a glance
 
 == Changelog ==
+= 7.7.1 =
+* Added: Option to choose tickets on the event page's booking card before the booking checkout opens
+* Fixed: Booking checkout listing times under the calendar for recurring events with one time per date
+* Tweaked: Booking checkout setting description explains how recurring and timeslot events are booked
+= 7.7 =
+* Added: Booking checkout, an optional replacement for the booking form that opens from a booking card on the event page, with an order summary and the booking confirmed in the same place
+* Added: Recurring events and events with timeslots choose their date and time inside the booking checkout
+* Added: Ticket selection style setting, with plus and minus steppers as an alternative to dropdowns in the booking form
+* Added: Add To Calendar button on the booking checkout's confirmation
+* Added: schema.org JSON-LD structured data on event pages, including recurring events, timeslots and canceled events, with a setting to turn it off
+* Added: Translations of the new guest password and structured data strings for all bundled languages
+* Changed: New installs use the booking checkout and ticket steppers by default, existing sites keep their current booking form until switched in Events > Settings > Bookings
+* Changed: Renamed the REST API constant `EM\API\REST::NAMESPACE` to `REST_NAMESPACE`, as PHP 8.6 deprecates the old name
+* Tweaked: Booking form summaries say "Free" instead of showing a zero amount
+* Tweaked: Links to our sites from the plugin now carry UTM parameters
+* Fixed: Guests unable to book a timeslot on a date of a recurring event
+* Fixed: Booking form of a previously chosen time staying on screen after choosing another date of a recurring event
+* Fixed: Guest accounts being registered before an online payment was made
+* Fixed: Tickets on canceled events reporting as available
+* Fixed: PHP 8.4 deprecation notice from the bundled mbstring polyfill
+* Fixed: PHP 8.5 notice from EM_Bookings::set_event_id()
+* Fixed: PHP 8 fatal error in the location search town, state and region options
+* Fixed: REST API and Events Manager app returning no bookings for past events when listing an event's bookings
+* Fixed: %s not being replaced with the privacy policy link in the communications consent text
+* Fixed: Gap before the full stop in the privacy consent text on sites without a privacy policy page
+* Fixed: Unapproved bookings offering no Approve action, in the row menu or bulk actions, when Approval Required is off
+* Fixed: Detaching a recurring event occurrence resetting its ticket availability dates to the current day, and edited dates not saving afterwards
+* Fixed: Events Manager styling stripped inside Divi sections when using the Divi Builder plugin with another theme
+* Fixed: Block themes' single-event templates and Site Editor event templates being replaced by the page template
+* Fixed: Block themes' event category and tag templates being replaced by the page template
+* Fixed: Event category and tag archives showing no events, or past events, due to event archive settings overriding the category and tag archive settings
+* Fixed: "infoWindow is not defined" error on single location maps
+* Fixed: Deleting a MultiSite site leaving some Events Manager tables behind
+* Fixed: Typo in the bookings table attendee confirmation dialog
+* Security: Fixed an information disclosure vulnerability affecting password-protected locations, reported by derioii via the Security Hunt
+* Security: Fixed a second information disclosure vulnerability affecting password-protected locations, reported by derioii via the Security Hunt
+* Security: Fixed an information disclosure vulnerability affecting non-public locations, reported by antokoufis via the Security Hunt
+* Security: Fixed an information disclosure vulnerability affecting password-protected events, reported by 4n86rakam1 via the Security Hunt
+* Security: Fixed an information disclosure vulnerability affecting password-protected recurring events
 = 7.6 =
 * Added: Elementor widgets for the events list, calendar, locations and Pro bookings cart
 * Added: Beaver Builder modules for the events list, calendar, locations and Pro bookings cart

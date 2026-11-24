@@ -34,7 +34,7 @@ class EM_Location_Post {
 	 */
 	public static function single_template($template){
 		global $post;
-		if( !locate_template('single-'.EM_POST_TYPE_LOCATION.'.php') && $post->post_type == EM_POST_TYPE_LOCATION ){
+		if( !empty($post) && $post->post_type == EM_POST_TYPE_LOCATION && !locate_template('single-'.EM_POST_TYPE_LOCATION.'.php') && !EM_Event_Post::has_block_template( $post ) ){
 			//do we have a default template to choose for events?
 			if( em_get_option('dbem_cp_locations_template') == 'page' ){
 				$post_templates = array('page.php','index.php');

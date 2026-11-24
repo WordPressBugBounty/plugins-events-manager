@@ -567,7 +567,7 @@ function em_add_options() {
 	if( !class_exists("EM_Admin_Notice") ) include_once( EM_DIR . "/classes/em-admin-notices.php" ); // only loaded for admin requests otherwise, but activation can run from WP-CLI
 	$already_installed = get_option('dbem_version', false) !== false;
 	if( !$already_installed ) {
-		$advice = sprintf( __("<p>Events Manager is ready to go! It is highly recommended you read the <a href='%s'>Getting Started</a> guide on our site, as well as checking out the <a href='%s'>Settings Page</a></p>", 'events-manager'), 'https://wp-events-plugin.com/documentation/getting-started-guide/?utm_source=em&utm_medium=plugin&utm_content=installationlink&utm_campaign=plugin_links', EM_ADMIN_URL .'&amp;page=events-manager-options');
+		$advice = sprintf( __("<p>Events Manager is ready to go! It is highly recommended you read the <a href='%s'>Getting Started</a> guide on our site, as well as checking out the <a href='%s'>Settings Page</a></p>", 'events-manager'), esc_url( em_utm_url( 'https://wp-events-plugin.com/documentation/getting-started-guide/', 'notice', 'getting-started' ) ), EM_ADMIN_URL .'&amp;page=events-manager-options');
 		$EM_Admin_Notice = new EM_Admin_Notice(array( 'name' => 'hello', 'who' => 'admin', 'where' => 'all', 'message' => $advice, 'what'=>'success' ));
 		EM_Admin_Notices::add($EM_Admin_Notice, is_multisite());
 	}
@@ -616,6 +616,7 @@ function em_add_options() {
 		'dbem_event_status_enabled' => !$already_installed,
 		'dbem_event_timeranges_enabled' => !$already_installed,
 		'dbem_event_timeranges_advanced' => !$already_installed,
+		'dbem_schema_enabled' => 1,
 		//time formats
 		'dbem_time_format' => get_option('time_format'),
 		'dbem_date_format' => get_option('date_format'),
@@ -956,6 +957,8 @@ function em_add_options() {
 			'dbem_bookings_submit_button' => __('Submit Booking', 'events-manager'),
 			'dbem_bookings_submit_button_paid' => __('Submit Booking', 'events-manager') .' - %s',
 			'dbem_bookings_submit_button_processing' => __('Processing ...', 'events-manager'),
+			'dbem_bookings_checkout' => $already_installed ? 0 : 1, // existing installs keep the inline booking form; new installs get the checkout
+			'dbem_bookings_checkout_card_tickets' => 0,
 			'dbem_bookings_login_form' => 1, //show login form on booking area
 			'dbem_bookings_form_hide_dynamic' => get_option('dbem_version', false) === false, //show login form on booking area
 			'dbem_bookings_summary' => 1,
@@ -1048,6 +1051,7 @@ function em_add_options() {
 			'dbem_bookings_tickets_show_loggedout' => 1,
 			'dbem_bookings_tickets_single' => 0,
 			'dbem_bookings_tickets_single_form' => 0,
+			'dbem_bookings_tickets_style' => $already_installed ? 'classic' : 'stepper', // existing installs keep the select and table; new installs get steppers
 			//My Bookings Page
 			'dbem_bookings_my_title_format' => __('My Bookings','events-manager'),
 			// stats
@@ -1132,11 +1136,11 @@ function em_add_options() {
 		'dbem_cp_locations_comments' => 1,
 		//category cp options
 		'dbem_cp_categories_formats' => 1,
-		'dbem_categories_default_archive_orderby' => 'event_start_date,event_start_time,event_name',
+		'dbem_categories_default_archive_orderby' => '_event_start',
 		'dbem_categories_default_archive_order' => 'ASC',
 		//category cp options
 		'dbem_cp_tags_formats' => 1,
-		'dbem_tags_default_archive_orderby' => 'event_start_date,event_start_time,event_name',
+		'dbem_tags_default_archive_orderby' => '_event_start',
 		'dbem_tags_default_archive_order' => 'ASC',
 	    //optimization options
 	    'dbem_disable_thumbnails'=> false,
@@ -1278,7 +1282,7 @@ function em_upgrade_current_installation(){
 	// Check EM Pro update min
 	if( defined('EMP_VERSION') && version_compare(EMP_VERSION, EM_PRO_MIN_VERSION, '<') && !defined('EMP_DISABLE_WARNINGS') ) {
 		$message = esc_html__('There is a newer version of Events Manager Pro which is recommended for this current version of Events Manager as new features have been added. Please go to the plugin website and download the latest update.','events-manager');
-		$message .= ' ' . sprintf(__('<a href="%s">Visit our blog</a> for the latest news about recent updates.','events-manager'), 'https://wp-events-plugin.com/blog/');
+		$message .= ' ' . sprintf(__('<a href="%s">Visit our blog</a> for the latest news about recent updates.','events-manager'), esc_url( em_utm_url( 'https://wp-events-plugin.com/blog/', 'notice', 'blog' ) ));
 
 		$EM_Admin_Notice = new EM_Admin_Notice(array('name' => 'em-pro-updates', 'who' => 'admin', 'where' => 'all', 'message' => "$message"));
 		EM_Admin_Notices::add($EM_Admin_Notice, is_multisite());
@@ -1286,7 +1290,7 @@ function em_upgrade_current_installation(){
 
 	// Outside the version-migration guard below so fresh installs (empty $current_version) get it too.
 	if ( version_compare( $current_version, '7.3.8', '<' ) ) {
-		$message = sprintf( __('Events Manager can now show you the latest stable release as soon as it is published, we <b>strongly</b> recommend you do this. Enable this under %1$s. %2$s', 'events-manager'), '<a href="'. EM_ADMIN_URL .'&amp;page=events-manager-options#general+admin-tools">'. __('Settings', 'events-manager') .' &raquo; '. __('Admin Tools', 'events-manager') .'</a>', '<a href="https://wp-events-plugin.com/blog/2026/07/04/plugin-updating-recommendations/">'. __('Read our announcement', 'events-manager') .'</a>' );
+		$message = sprintf( __('Events Manager can now show you the latest stable release as soon as it is published, we <b>strongly</b> recommend you do this. Enable this under %1$s. %2$s', 'events-manager'), '<a href="'. EM_ADMIN_URL .'&amp;page=events-manager-options#general+admin-tools">'. __('Settings', 'events-manager') .' &raquo; '. __('Admin Tools', 'events-manager') .'</a>', '<a href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/blog/2026/07/04/plugin-updating-recommendations/', 'notice', 'plugin-updating' ) ) . '">'. __('Read our announcement', 'events-manager') .'</a>' );
 		EM_Admin_Notices::add(new EM_Admin_Notice(array( 'name' => 'v-stable-updates', 'who' => 'admin', 'what' => 'success', 'where' => 'all', 'message' => $message )), is_multisite());
 	}
 
@@ -1509,14 +1513,14 @@ function em_upgrade_current_installation(){
 		}
 		if( $current_version != '' && $current_version < 5.93 ){
 			$message = __('Events Manager has introduced new privacy tools to help you comply with international laws such as the GDPR, <a href="%s">see our documentation</a> for more information.','events-manager');
-			$message = sprintf( $message, 'https://wp-events-plugin.com/documentation/data-privacy-gdpr-compliance/?utm_source=plugin&utm_campaign=gdpr_update');
+			$message = sprintf( $message, esc_url( em_utm_url( 'https://wp-events-plugin.com/documentation/data-privacy-gdpr-compliance/', 'notice', 'gdpr-update' ) ));
 			$EM_Admin_Notice = new EM_Admin_Notice(array( 'name' => 'v-update', 'who' => 'admin', 'where' => 'all', 'message' => $message ));
 			EM_Admin_Notices::add($EM_Admin_Notice, is_multisite());
 		}
 		if( $current_version != '' && $current_version < 5.95 ){
 			$message = esc_html__('Google has introduced new pricing for displaying maps on your site. If you have moderate traffic levels, this may likely affect you with surprise and unexpected costs!', 'events-manager');
 			$message2 = esc_html__('Events Manager has implemented multiple ways to help prevent or reduce these costs drastically, please check our %s page for more information.', 'events-manager');
-			$message2 = sprintf($message2, '<a href="https://wp-events-plugin.com/documentation/google-maps/api-usage/?utm_source=plugin&utm_source=medium=settings&utm_campaign=gmaps-update">'.esc_html__('documentation', 'events-manager') .'</a>');
+			$message2 = sprintf($message2, '<a href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/documentation/google-maps/api-usage/', 'notice', 'gmaps-update' ) ) . '">'.esc_html__('documentation', 'events-manager') .'</a>');
 			$EM_Admin_Notice = new EM_Admin_Notice(array( 'name' => 'v-update', 'who' => 'admin', 'where' => 'all', 'message' => "<p>$message</p><p>$message2</p>" ));
 			EM_Admin_Notices::add($EM_Admin_Notice, is_multisite());
 		}
@@ -1542,7 +1546,7 @@ function em_upgrade_current_installation(){
 		if( $current_version != '' && $current_version < 5.975 ){
 			update_option('dbem_location_types', array('location'=>1));
 			$message = esc_html__('Events Manager has introduced location types, which can include online locations such as a URL or integrations with webinar platforms such as Zoom! Enable different location types in your settings page, for more information see our %s.', 'events-manager');
-			$message = sprintf( $message, '<a href="https://wp-events-plugin.com/documentation/location-types/" target="_blank">'. esc_html__('documentation', 'events-manager')).'</a>';
+			$message = sprintf( $message, '<a href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/documentation/location-types/', 'notice', 'location-types' ) ) . '" target="_blank">'. esc_html__('documentation', 'events-manager')).'</a>';
 			$EM_Admin_Notice = new EM_Admin_Notice(array( 'name' => 'v-update', 'who' => 'admin', 'where' => 'all', 'message' => "$message" ));
 			EM_Admin_Notices::add($EM_Admin_Notice, is_multisite());
 		}
@@ -1839,12 +1843,12 @@ function em_upgrade_current_installation(){
 		}
 		if( version_compare( $current_version, '6.4.9.1', '<') ){
 			// remove flag for admin notice
-			$message = 'Events Manager 6.4.10 automatically disables minified JS files from being loaded, which addresses a false positive security threat from Avast Anti-Virus. For more information, please <a target="_blank" href="https://wp-events-plugin.com/blog/2024/07/03/false-positive-avast-anti-virus-security-threats/">check our blog post</a>';
+			$message = 'Events Manager 6.4.10 automatically disables minified JS files from being loaded, which addresses a false positive security threat from Avast Anti-Virus. For more information, please <a target="_blank" href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/blog/2024/07/03/false-positive-avast-anti-virus-security-threats/', 'notice', 'avast-false-positive' ) ) . '">check our blog post</a>';
 			EM_Admin_Notices::add(new EM_Admin_Notice(array( 'name' => 'v-update', 'who' => 'admin', 'what' => 'warning', 'where' => 'all', 'message' => $message )), is_multisite());
 		}
 		if( version_compare( $current_version, '6.4.10', '<') ){
 			// remove flag for admin notice
-			$message = 'Events Manager 6.4.10 introduces some security options related to shortcodes, this is particularly important for sites where untrusted users contribute content via shortcode. Please <a target="_blank" href="https://wp-events-plugin.com/blog/2024/07/07/shortcode-security-updates/">check our blog post</a> for more details on how best to proceed.';
+			$message = 'Events Manager 6.4.10 introduces some security options related to shortcodes, this is particularly important for sites where untrusted users contribute content via shortcode. Please <a target="_blank" href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/blog/2024/07/07/shortcode-security-updates/', 'notice', 'shortcode-security' ) ) . '">check our blog post</a> for more details on how best to proceed.';
 			EM_Admin_Notices::add(new EM_Admin_Notice(array( 'name' => 'shortcode-security-update-6-4-10', 'who' => 'admin', 'what' => 'warning', 'where' => 'all', 'message' => $message )), is_multisite());
 		}
 		if( version_compare( $current_version, '6.5', '<') ){
@@ -1908,12 +1912,12 @@ function em_upgrade_current_installation(){
 			if ( function_exists( 'wp_cache_flush_group' ) ) {
 				wp_cache_flush_group('user');
 			}
-			$message = 'Events Manager 6.5 introduces completely revamped booking admin tables, now included in front-end admin areas along with graphs! Enable charts in <em>Events > Settings > Bookings > Chart Options</em>. <a target="_blank" href="https://wp-events-plugin.com/blog/2024/07/29/events-manager-6-5-pro-3-3/">check our blog post</a>';
+			$message = 'Events Manager 6.5 introduces completely revamped booking admin tables, now included in front-end admin areas along with graphs! Enable charts in <em>Events > Settings > Bookings > Chart Options</em>. <a target="_blank" href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/blog/2024/07/29/events-manager-6-5-pro-3-3/', 'notice', 'em-6-5' ) ) . '">check our blog post</a>';
 			EM_Admin_Notices::add(new EM_Admin_Notice(array( 'name' => 'v-update', 'who' => 'admin', 'what' => 'warning', 'where' => 'all', 'message' => $message )), is_multisite());
 		}
 		if( version_compare( $current_version, '6.6', '<') ){ // 6.6. update
 			// remove flag for admin notice
-			$message = 'Events Manager 6.6 introduces a new phone number field input with international support and number validation, along with an additional communications consent checkbox! Please <a target="_blank" href="https://pxlink.cc/update-6-6">check our release post</a> for more details!';
+			$message = 'Events Manager 6.6 introduces a new phone number field input with international support and number validation, along with an additional communications consent checkbox! Please <a target="_blank" href="' . esc_url( em_utm_url( 'https://pxlink.cc/update-6-6', 'notice', 'em-6-6' ) ) . '">check our release post</a> for more details!';
 			EM_Admin_Notices::add(new EM_Admin_Notice(array( 'name' => 'v-update', 'who' => 'admin', 'what' => 'warning', 'where' => 'all', 'message' => $message )), is_multisite());
 			// update all booking meta keys 'consent' to 'privacy_consent' and post meta '_consent_given' to '_em_data_privacy_consent'
 			$wpdb->query('UPDATE ' . $wpdb->postmeta . ' SET meta_key = "_em_data_privacy_consent" WHERE meta_key = "_consent_given" AND post_id IN (SELECT post_id FROM '. $wpdb->posts .' WHERE post_type="'. EM_POST_TYPE_EVENT .'")');
@@ -1983,7 +1987,7 @@ function em_upgrade_current_installation(){
 			// update tickets so they are all enabled by default
 			update_option('dbem_repeating_enabled', get_option('dbem_recurrence_enabled'));
 			update_option('dbem_recurrence_enabled', false);
-			$message = 'Events Manager 7.0 introduces completely revamped recurring events functionality! Enable recurring events in <em>Events > Settings > General > General Options > Events</em>. <a target="_blank" href="https://pxlink.cc/em7-update">check our blog post</a>';
+			$message = 'Events Manager 7.0 introduces completely revamped recurring events functionality! Enable recurring events in <em>Events > Settings > General > General Options > Events</em>. <a target="_blank" href="' . esc_url( em_utm_url( 'https://pxlink.cc/em7-update', 'notice', 'em-7-0' ) ) . '">check our blog post</a>';
 			EM_Admin_Notices::add(new EM_Admin_Notice(array( 'name' => 'v-update', 'who' => 'admin', 'what' => 'warning', 'where' => 'all', 'message' => $message )), is_multisite());
 		}
 		if ( version_compare( $current_version, '7.0.2.2', '<' ) ) {
@@ -2020,7 +2024,7 @@ function em_upgrade_current_installation(){
 			delete_option('dbem_cp_locations_name_single');
 		}
 		if ( version_compare( $current_version, '7.2', '<' ) ) {
-			$url = 'https://wp-events-plugin.com/blog/2025/09/25/events-manager-7-2-and-pro-3-7-2/';
+			$url = esc_url( em_utm_url( 'https://wp-events-plugin.com/blog/2025/09/25/events-manager-7-2-and-pro-3-7-2/', 'notice', 'em-7-2' ) );
 			$message = 'Events Manager 7.2 introduces timeslots! Enable this in <a href="'. EM_ADMIN_URL .'&amp;page=events-manager-options#general+general' .'"><em>Events > Settings > General Options</em></a>. <a href="'. $url .'">Learn more</a>';
 			EM_Admin_Notices::add(new EM_Admin_Notice(array( 'name' => 'v-update', 'who' => 'admin', 'what' => 'success', 'where' => 'all', 'message' => $message )), is_multisite());
 		}
@@ -2045,15 +2049,15 @@ function em_upgrade_current_installation(){
 			$message = sprintf( __('Want to use the block editor? You can now enable this on your %s page.', 'events-manager'), '<a href="'. EM_ADMIN_URL .'&amp;page=events-manager-options#general+general' .'">'. __('Settings', 'events-manager') .'</a>' );
 			EM_Admin_Notices::add(new EM_Admin_Notice(array( 'name' => 'editor-update', 'who' => 'admin', 'what' => 'success', 'where' => 'classic-editor', 'message' => $message )), is_multisite());
 			// notify
-			$message = 'Connect Events Manager to your favourite AI in just a few clicks via MCP! See our <a href="https://wp-events-plugin.com/blog/2026/06/10/events-manager-ai-mcp/">latest announcement</a> for more information.';
+			$message = 'Connect Events Manager to your favourite AI in just a few clicks via MCP! See our <a href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/blog/2026/06/10/events-manager-ai-mcp/', 'notice', 'ai-mcp' ) ) . '">latest announcement</a> for more information.';
 			EM_Admin_Notices::add(new EM_Admin_Notice(array( 'name' => 'v-update', 'who' => 'admin', 'what' => 'success', 'where' => 'all', 'message' => $message )), is_multisite());
 		}
 		if ( version_compare( $current_version, '7.3.7.2', '<' ) ) {
-			$message = '<strong>' . sprintf( __('Events Manager now has a <a href="">mobile app</a> 🥳 🎉, download it now!', 'events-manager'), 'https://wp-events-plugin.com/features/mobile-apps/') . '</strong> ' . sprintf( __('Update 7.3.7 also includes improvements to the block (Gutenberg) editor. Check out our %s for the details.', 'events-manager'), '<a href="https://wp-events-plugin.com/blog/2026/06/29/events-manager-7-3-7/">' . __('latest post', 'events-manager') . '</a>' );
+			$message = '<strong>' . sprintf( __('Events Manager now has a <a href="">mobile app</a> 🥳 🎉, download it now!', 'events-manager'), esc_url( em_utm_url( 'https://wp-events-plugin.com/features/mobile-apps/', 'notice', 'mobile-apps' ) )) . '</strong> ' . sprintf( __('Update 7.3.7 also includes improvements to the block (Gutenberg) editor. Check out our %s for the details.', 'events-manager'), '<a href="' . esc_url( em_utm_url( 'https://wp-events-plugin.com/blog/2026/06/29/events-manager-7-3-7/', 'notice', 'em-7-3-7' ) ) . '">' . __('latest post', 'events-manager') . '</a>' );
 			EM_Admin_Notices::add(new EM_Admin_Notice(array( 'name' => 'v-update', 'who' => 'admin', 'what' => 'success', 'where' => 'all', 'message' => $message )), is_multisite());
 		}
 		if ( version_compare( $current_version, '7.4.0.1', '<' ) && defined('EMP_VERSION') && version_compare( EMP_VERSION, '3.9', '<' ) ) {
-			$message =  sprintf(__('Events Manager Pro %s has received a major security update. Please <a href="%s">read our announcement</a> and log into your account for upgrade options.','events-manager'), '3.9', 'https://pxlink.cc/security-3-9');
+			$message =  sprintf(__('Events Manager Pro %s has received a major security update. Please <a href="%s">read our announcement</a> and log into your account for upgrade options.','events-manager'), '3.9', esc_url( em_utm_url( 'https://pxlink.cc/security-3-9', 'notice', 'security-3-9' ) ));
 			EM_Admin_Notices::add(new EM_Admin_Notice(array( 'name' => 'v-pro-update', 'who' => 'admin', 'what' => 'warning', 'where' => 'all', 'message' => $message )), is_multisite());
 		}
 		if ( version_compare( $current_version, '7.4.0.2', '<' ) ) {
@@ -2069,6 +2073,14 @@ function em_upgrade_current_installation(){
 				$location_types['virtual'] = 1;
 				update_option('dbem_location_types', $location_types);
 			}
+		}
+		if ( version_compare( $current_version, '7.7', '<' ) ) {
+			$settings_link = '<a href="' . EM_ADMIN_URL . '&amp;page=events-manager-options#bookings+booking-form-options' . '"><em>' . esc_html__( 'Events > Settings > Bookings > Booking Form Options', 'events-manager' ) . '</em></a>';
+			$post_link = '<a href="' . esc_url( em_utm_url( 'https://pxlink.cc/em-7-7', 'notice', 'em-7-7' ) ) . '">' . esc_html__( 'latest post', 'events-manager' ) . '</a>';
+			$message = '<strong>' . esc_html__( 'Events Manager 7.7 adds a new booking checkout, with tickets, details and payment on one page.', 'events-manager' ) . '</strong> '
+				. sprintf( esc_html__( 'Your booking form stays as it is until you switch the checkout on in %s.', 'events-manager' ), $settings_link ) . ' '
+				. sprintf( esc_html__( 'This update also adds structured data for search engines, wallet passes in Pro and reserved seating as a new add-on. Check out our %s for the details.', 'events-manager' ), $post_link );
+			EM_Admin_Notices::add(new EM_Admin_Notice(array( 'name' => 'v-update', 'who' => 'admin', 'what' => 'success', 'where' => 'all', 'message' => $message )), is_multisite());
 		}
 
 		$pro_update = function() {

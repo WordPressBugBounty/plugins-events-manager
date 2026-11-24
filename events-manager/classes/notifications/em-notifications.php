@@ -210,7 +210,7 @@ class Notifications {
 	// Routes live under the same events-manager/v1 namespace as the rest of the app API, registered here so the feature stays self-contained (no edit to em-api-rest.php; Pro extends it via the registry).
 
 	public static function register_routes() {
-		$ns = 'events-manager/v1'; // matches EM\API\REST::NAMESPACE.
+		$ns = 'events-manager/v1'; // matches EM\API\REST::REST_NAMESPACE.
 		register_rest_route( $ns, '/app/notifications/types', array(
 			'methods'             => 'GET',
 			'callback'            => array( __CLASS__, 'rest_get_types' ),

@@ -22,6 +22,7 @@ global $allowedposttags;
 			//output collumn by type, or call a custom action
 			switch($type){
 				case 'type':
+					do_action('em_booking_form_ticket_info', $EM_Ticket, $EM_Event); //do not delete
 					if(!empty($EM_Ticket->description)){ //show description if there is one
 						?><p class="ticket-desc"><?php echo wp_kses($EM_Ticket->description,$allowedposttags); ?></p><?php
 					}

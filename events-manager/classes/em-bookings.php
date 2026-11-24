@@ -357,7 +357,7 @@ class EM_Bookings extends EM_Object implements Iterator, ArrayAccess {
 	 * @return void
 	 */
 	public function set_event_id( $event_id ) {
-		if ( preg_match('/^(\d+):(\d+)$/', $event_id, $matches) ) {
+		if ( preg_match('/^(\d+):(\d+)$/', (string) $event_id, $matches) ) {
 			$this->event_id = absint($matches[1]);
 			$this->timeslot_id = absint($matches[2]);
 		} elseif ( is_numeric( $event_id )) {
@@ -659,6 +659,21 @@ class EM_Bookings extends EM_Object implements Iterator, ArrayAccess {
 		// @deprecated use em_bookings_get_available_spaces instead
 		$available_spaces = apply_filters('em_booking_get_available_spaces', $available_spaces, $this);
 		return apply_filters('em_bookings_get_available_spaces', $available_spaces, $this, $force_refresh);
+	}
+
+	/**
+	 * Returns the most spaces one booking can take across all tickets: what is available, capped by the event's maximum spaces per booking.
+	 * @return int
+	 */
+	public function get_booking_max_spaces() {
+		$max = (int) $this->get_available_spaces();
+		if ( EM_Bookings::$disable_restrictions ) {
+			$max = max( $max, (int) $this->get_event()->get_option( 'dbem_bookings_form_max' ) );
+		}
+		if ( $this->get_event()->event_rsvp_spaces > 0 ) {
+			$max = min( $max, (int) $this->get_event()->event_rsvp_spaces );
+		}
+		return apply_filters( 'em_bookings_get_booking_max_spaces', max( 0, $max ), $this );
 	}
 
 	/**

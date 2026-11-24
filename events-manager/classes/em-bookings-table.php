@@ -625,11 +625,9 @@ class EM_Bookings_Table extends EM\List_Table {
 		$actions = $this->get_action_data_extra( [ 'booking_id' => $EM_Booking->booking_id ] );
 		// determine which keys to show
 		switch( $EM_Booking->booking_status ){
-			case 0: //pending
-				if( em_get_option('dbem_bookings_approval') ){
-					$allowed_actions = ['approve', 'reject', 'delete'];
-					break;
-				}//if approvals are off, treat as a 1
+			case 0: //pending, offered approve even with approvals off, otherwise an unapproved booking can never be approved again
+				$allowed_actions = ['approve', 'reject', 'delete'];
+				break;
 			case 1: //approved
 				$allowed_actions = ['unapprove', 'reject', 'delete'];
 				break;
@@ -715,7 +713,7 @@ class EM_Bookings_Table extends EM\List_Table {
 		if( $context == 'bookings' ) { // top context, so anything going down is applied to
 			$message = esc_html__('This action will be applied to the entire booking the selected %s belong to. Do you want to continue?', 'events-manager');
 		} elseif ( $context === 'attendees' ) { // bottom context, anything else is upwards
-			$message = esc_html__('This action aill be applied to every attendee belonging to the selected %s. Do you want to continue?', 'events-manager');
+			$message = esc_html__('This action will be applied to every attendee belonging to the selected %s. Do you want to continue?', 'events-manager');
 		}
 		$message = sprintf ( $message, $this->views[ $this->view ]['label'] );
 		// prepened deletion message, we know there's no more to it than that
@@ -733,7 +731,7 @@ class EM_Bookings_Table extends EM\List_Table {
 			if( $message ) $message .= "\n\n";
 			$message .= sprintf( $context_msg, $this->views[ $this->view ]['label_singular'] );
 		} elseif ( $context === 'attendees' ) { // bottom context, anything else is upwards
-			$context_msg = esc_html__( 'This action aill be applied to every attendee belonging to the selected %s. Do you want to continue?', 'events-manager' );
+			$context_msg = esc_html__( 'This action will be applied to every attendee belonging to the selected %s. Do you want to continue?', 'events-manager' );
 			if( $message ) $message .= "\n\n";
 			$message .= sprintf( $context_msg, $this->views[ $this->view ]['label_singular'] );
 		}

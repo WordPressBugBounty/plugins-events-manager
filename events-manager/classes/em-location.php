@@ -1043,6 +1043,7 @@ class EM_Location extends EM_Object {
 				$attString = $attributes['values'][$attRef][0];
 			}
 			$attString = apply_filters('em_location_output_placeholder', $attString, $this, $result, $target, $placeholder_atts);
+			if ( $this->password_required() ) $attString = ''; // don't leak a password-protected location's custom attributes through list/archive/widget output
 			$location_string = str_replace($result, $attString ,$location_string );
 		}
 	 	preg_match_all("/(#@?_?[A-Za-z0-9_]+)({([^}]+)})?/", $location_string, $placeholders);
@@ -1256,6 +1257,14 @@ class EM_Location extends EM_Object {
 					break;
 			}
 			$replaces[$full_result] = apply_filters('em_location_output_placeholder', $replace, $this, $full_result, $target, $placeholder_atts);
+		}
+		// A published but password-protected location still renders through [locations_list], the location archive, grid view, the Locations widget and WP-core REST content.rendered: EM_Location_Post::the_content()'s archive/search branch and get_the_excerpt() do not gate it the way the single view does. Blank the placeholders that carry the protected content, so only the non-sensitive title and links remain, matching how a password-protected post hides its body and how the map-data endpoints hide venue details. password_required() stays false for a manager and once the password is entered.
+		if ( $this->password_required() ) {
+			$em_pw_sensitive = array( '#_ADDRESS', '#_LOCATIONADDRESS', '#_TOWN', '#_LOCATIONTOWN', '#_LOCATIONSTATE', '#_LOCATIONPOSTCODE', '#_LOCATIONREGION', '#_LOCATIONFULLLINE', '#_LOCATIONFULLBR', '#_MAP', '#_LOCATIONMAP', '#_LOCATIONLATITUDE', '#_LOCATIONLONGITUDE', '#_DESCRIPTION', '#_LOCATIONNOTES', '#_EXCERPT', '#_LOCATIONEXCERPT', '#_LOCATIONEXCERPTCUT' );
+			foreach ( array_keys( $replaces ) as $em_full ) {
+				$em_base = ( false !== ( $em_pos = strpos( $em_full, '{' ) ) ) ? substr( $em_full, 0, $em_pos ) : $em_full; // the excerpt placeholders carry a {length} suffix, so match on the base
+				if ( in_array( $em_base, $em_pw_sensitive, true ) ) { $replaces[ $em_full ] = ''; }
+			}
 		}
 		//sort out replacements so that during replacements shorter placeholders don't overwrite longer varieties.
 		krsort($replaces);

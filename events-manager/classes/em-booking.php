@@ -5,13 +5,13 @@ use EM\Event\Timeslot;
 /**
  * gets a booking in a more db-friendly manner, allows hooking into booking object right after instantiation
  * @param mixed $id
- * @param mixed $search_by
+ * @param bool $force_reload read the booking from the database even when it is the one already loaded for this request, such as after a payment gateway changed it through another object
  * @return EM_Booking
  */
-function em_get_booking($id = false) {
+function em_get_booking($id = false, $force_reload = false) {
 	global $EM_Booking;
 	//check if it's not already global so we don't instantiate again
-	if( $EM_Booking instanceof EM_Booking ){
+	if( $EM_Booking instanceof EM_Booking && !$force_reload ){
 		if( is_object($id) && $EM_Booking->booking_id == $id->booking_id ){
 			return apply_filters('em_get_booking', $EM_Booking);
 		}else{
@@ -24,10 +24,10 @@ function em_get_booking($id = false) {
 			}
 		}
 	}
-	if( $id instanceof EM_Booking ){
+	if( $id instanceof EM_Booking && !$force_reload ){
 		return apply_filters('em_get_booking', $id);
 	}else{
-		return apply_filters('em_get_booking', new EM_Booking($id));
+		return apply_filters('em_get_booking', new EM_Booking( $id instanceof EM_Booking ? $id->booking_id : $id ));
 	}
 }
 /**
@@ -1094,6 +1094,76 @@ class EM_Booking extends EM_Object{
 	}
 	
 	/**
+	 * What a checkout's summary rail lists for this booking once it is made: its event with the event's image, date and place, and the places booked on the image. A booking that pays for something else, such as a posting order, lists its own items instead, each with lines for the parts of its price.
+	 * @return array[] each with 'name' (text), 'meta' (lines of HTML), 'image' (a URL, or empty for an icon), 'count' and 'count_label' (the badge on the image, 0 for none) and 'lines' (each with 'name' as HTML, 'quantity' and a formatted 'price')
+	 */
+	public function get_checkout_items(){
+		$EM_Event = $this->get_event();
+		$spaces = $this->get_spaces();
+		$meta = array( $EM_Event->output('#_EVENTDATES @ #_EVENTTIMES') );
+		if( $EM_Event->has_location() ){
+			$meta[] = $EM_Event->output('#_LOCATIONNAME');
+		}elseif( $EM_Event->has_event_location() ){
+			$meta[] = esc_html( $EM_Event->get_event_location()->get_label() );
+		}
+		$items = array(
+			array(
+				'name' => $EM_Event->event_name,
+				// the lines the booking checkout's summary shows under the event's name while booking, so a placed booking shows them too; they are about the event, since they are not refreshed with the booking
+				'meta' => apply_filters('em_booking_checkout_summary_meta', $meta, $this),
+				'image' => (string) $EM_Event->get_image_url('thumbnail'),
+				'count' => $spaces,
+				'count_label' => sprintf( _n('%d place', '%d places', $spaces, 'events-manager'), $spaces ),
+				'lines' => array(),
+			),
+		);
+		return apply_filters('em_booking_get_checkout_items', $items, $this);
+	}
+	
+	/**
+	 * The contact row of a checkout's details of this booking: the name, email and phone of the person it is for.
+	 * @return array[] the row with 'key', 'label' and 'value' (HTML), or nothing when the booking has no contact details
+	 */
+	public function get_checkout_contact(){
+		$EM_Person = $this->get_person();
+		$contact = array();
+		foreach( array( $EM_Person->get_name(), $EM_Person->user_email, $EM_Person->phone ) as $value ){
+			if( ( is_scalar($value) || ( is_object($value) && method_exists($value, '__toString') ) ) && trim( (string) $value ) !== '' ){
+				$contact[] = esc_html( $value );
+			}
+		}
+		if( !$contact ) return array();
+		return array( array( 'key' => 'contact', 'label' => __('Contact', 'events-manager'), 'value' => implode('<br>', $contact) ) );
+	}
+	
+	/**
+	 * The details a checkout shows of this booking once it is made: contact, event, location and tickets, then whatever add-ons add on the em_booking_get_checkout_details filter, such as booking form answers, attendees and how it is paid. A booking that pays for something else, such as a posting order, describes itself with rows of its own.
+	 * @return array[] each with 'key' (for its class), 'label' (text) and 'value' (HTML)
+	 */
+	public function get_checkout_details(){
+		$EM_Event = $this->get_event();
+		$rows = $this->get_checkout_contact();
+		$rows[] = array(
+			'key' => 'event',
+			'label' => __('Event', 'events-manager'),
+			'value' => '<span class="em-checkout-review-strong">' . esc_html( $EM_Event->event_name ) . '</span><br>' . $this->output('#_EVENTDATES @ #_EVENTTIMES'),
+		);
+		if( $EM_Event->has_location() ){
+			$rows[] = array( 'key' => 'location', 'label' => __('Location', 'events-manager'), 'value' => $this->output('<span class="em-checkout-review-strong">#_LOCATIONNAME</span><br>#_LOCATIONFULLLINE') );
+		}elseif( $EM_Event->has_event_location() ){
+			$rows[] = array( 'key' => 'location', 'label' => __('Location', 'events-manager'), 'value' => $this->output('#_EVENTLOCATION') );
+		}
+		$tickets = array();
+		foreach( $this->get_tickets_bookings() as $EM_Ticket_Bookings ){
+			$tickets[] = esc_html( $EM_Ticket_Bookings->get_spaces() ) . ' &times; ' . wp_kses( $EM_Ticket_Bookings->get_ticket()->ticket_name, 'em_ticket_name' );
+		}
+		if( $tickets ){
+			$rows[] = array( 'key' => 'tickets', 'label' => __('Tickets', 'events-manager'), 'value' => implode('<br>', $tickets) );
+		}
+		return apply_filters('em_booking_get_checkout_details', $rows, $this);
+	}
+	
+	/**
 	 * Returns the amount paid for this booking. By default, a booking is considered either paid in full or not at all depending on whether the booking is confirmed or not.
 	 * @param boolean $format If set to true a currency-formatted string value is returned
 	 * @return string|float
@@ -1389,7 +1459,104 @@ class EM_Booking extends EM_Object{
 	    }
 	    return $registration;
 	}
-	
+
+	/**
+	 * Whether the account for this booking is registered once it is paid rather than when it is submitted, as for a booking that has to be paid for online straight away. Payment gateways decide this, through Events Manager Pro.
+	 * @return bool
+	 */
+	public function is_registration_tentative(){
+		return (bool) apply_filters('em_booking_registration_tentative', false, $this);
+	}
+
+	/**
+	 * Keeps the details of the account to register for this booking, which stays a guest booking until complete_registration() registers the account.
+	 * @param array $user_data Checked user values, as em_register_new_user() returns them for a tentative registration.
+	 */
+	public function hold_registration( $user_data ){
+		$registration = !empty($this->booking_meta['registration']) && is_array($this->booking_meta['registration']) ? $this->booking_meta['registration'] : array();
+		foreach( array('user_email', 'user_name', 'first_name', 'last_name', 'dbem_phone') as $key ){
+			$missing = !isset($registration[$key]) || $registration[$key] === '';
+			if( $missing && isset($user_data[$key]) && $user_data[$key] !== '' ) $registration[$key] = $user_data[$key];
+		}
+		$this->booking_meta['registration'] = $registration;
+		$this->booking_meta['registration_pending'] = 1;
+		if( !empty($user_data['user_pass']) ){
+			// a password the guest chose is kept as its hash only, until the account is registered or the booking is deleted
+			$this->booking_meta['registration_password'] = wp_hash_password( $user_data['user_pass'] );
+		}
+		$this->person_id = 0;
+	}
+
+	/**
+	 * Registers the account held back for this booking by hold_registration(), and returns its user ID or false if none was registered. set_status() calls this once the booking is paid, i.e. it becomes pending, approved or awaiting an offline payment.
+	 *
+	 * The booking stays a guest booking if the account cannot be registered, for example because the email was registered in the meantime.
+	 *
+	 * @return int|false
+	 */
+	public function complete_registration(){
+		global $wpdb, $em_temp_user_data;
+		if( empty($this->booking_id) || empty($this->booking_meta['registration_pending']) ) return false;
+		$password = !empty($this->booking_meta['registration_password']) ? $this->booking_meta['registration_password'] : '';
+		$this->update_meta('registration_pending', null);
+		$this->update_meta('registration_password', null);
+		// another request may have registered the account since this booking was loaded
+		$person_id = (int) $wpdb->get_var( $wpdb->prepare('SELECT person_id FROM '.EM_BOOKINGS_TABLE.' WHERE booking_id=%d', $this->booking_id) );
+		if( $person_id ){
+			$this->person_id = $person_id;
+			$this->person = null;
+			return false;
+		}
+		$registration = !empty($this->booking_meta['registration']) && is_array($this->booking_meta['registration']) ? $this->booking_meta['registration'] : array();
+		$user_email = !empty($registration['user_email']) ? $registration['user_email'] : '';
+		$user_name = !empty($registration['user_name']) ? $registration['user_name'] : trim( ($registration['first_name'] ?? '') . ' ' . ($registration['last_name'] ?? '') );
+		if( is_array($user_name) ) $user_name = reset($user_name);
+		$user_login = !empty($registration['user_login']) ? sanitize_user($registration['user_login']) : '';
+		if( $user_login === '' || username_exists($user_login) ){
+			$username_root = explode('@', $user_email);
+			$username_root = $user_login = sanitize_user($username_root[0], true);
+			while( username_exists($user_login) ){
+				$user_login = $username_root.rand(1,1000);
+			}
+		}
+		$user_data = array('user_login' => $user_login, 'user_email' => $user_email, 'user_name' => $user_name, 'dbem_phone' => $registration['dbem_phone'] ?? '');
+		// nothing from the request this runs in, such as another booking's form, decides the login or password
+		$keep_user_data = function( $filtered ) use ( $user_data ){
+			unset($filtered['user_pass']);
+			return array_merge( (array) $filtered, array('user_login' => $user_data['user_login']) );
+		};
+		$set_password = function( $data, $update ) use ( $password ){
+			if( !$update ) $data['user_pass'] = $password;
+			return $data;
+		};
+		add_filter('em_register_new_user_pre', $keep_user_data, PHP_INT_MAX);
+		if( $password ) add_filter('wp_pre_insert_user_data', $set_password, PHP_INT_MAX, 2);
+		$user_id = em_register_new_user($user_data);
+		remove_filter('em_register_new_user_pre', $keep_user_data, PHP_INT_MAX);
+		remove_filter('wp_pre_insert_user_data', $set_password, PHP_INT_MAX);
+		if( !is_numeric($user_id) ){
+			$em_temp_user_data = false;
+			return false;
+		}
+		$this->person_id = (int) $user_id;
+		$this->person = null;
+		$wpdb->update( EM_BOOKINGS_TABLE, array('person_id' => $this->person_id), array('booking_id' => $this->booking_id), array('%d'), array('%d') );
+		/**
+		 * When the account held back for a booking was registered, before its new account email goes out.
+		 * @param EM_Booking $EM_Booking
+		 * @param int $user_id
+		 */
+		do_action('em_booking_registration_completed', $this, $this->person_id);
+		if( $password && is_array($em_temp_user_data) ){
+			// the email cannot repeat a password that was only ever kept as its hash
+			// translators: stands in for the password in the new account email, as in "Password: the one you chose when booking"
+			$em_temp_user_data['user_pass'] = __('the one you chose when booking', 'events-manager');
+		}
+		em_new_user_notification();
+		$em_temp_user_data = false;
+		return $this->person_id;
+	}
+
 	/**
 	 * Displays a form containing user fields, used in no-user booking mode for editing guest users within a booking
 	 * @return string
@@ -1568,6 +1735,7 @@ class EM_Booking extends EM_Object{
 		if($result !== false){
 			$this->flush_event_cache();
 			$this->update_meta('previous_status', $this->previous_status);
+			if( in_array( $this->booking_status, array(0, 1, 5), true ) ) $this->complete_registration(); // before anything hooked in or emailed looks at who made the booking
 			$this->feedback_message = sprintf(__('Booking %s.','events-manager'), $action_string);
 			$result = apply_filters('em_booking_set_status', $result, $this); // run the filter before emails go out, in case others need to hook in first
 			if( $result && $this->previous_status != $this->booking_status ){ //email if status has changed

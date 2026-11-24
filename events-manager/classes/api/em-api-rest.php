@@ -3,7 +3,7 @@ namespace EM\API;
 
 class REST {
 
-	const NAMESPACE = 'events-manager/v1';
+	const REST_NAMESPACE = 'events-manager/v1';
 
 	public static function init() {
 		add_action( 'rest_api_init', array( static::class, 'register_routes' ) );
@@ -11,7 +11,7 @@ class REST {
 	}
 
 	public static function register_routes() {
-		register_rest_route( static::NAMESPACE, '/events', array(
+		register_rest_route( static::REST_NAMESPACE, '/events', array(
 			array(
 				'methods' => 'GET',
 				'callback' => array( static::class, 'list_events' ),
@@ -23,12 +23,12 @@ class REST {
 				'permission_callback' => array( static::class, 'can_edit_events' ),
 			),
 		) );
-		register_rest_route( static::NAMESPACE, '/events/(?P<id>[\d:]+)/availability', array(
+		register_rest_route( static::REST_NAMESPACE, '/events/(?P<id>[\d:]+)/availability', array(
 			'methods' => 'GET',
 			'callback' => array( static::class, 'get_event_availability' ),
 			'permission_callback' => 'is_user_logged_in',
 		) );
-		register_rest_route( static::NAMESPACE, '/events/(?P<id>[\d:]+)/tickets', array(
+		register_rest_route( static::REST_NAMESPACE, '/events/(?P<id>[\d:]+)/tickets', array(
 			array(
 				'methods' => 'GET',
 				'callback' => array( static::class, 'list_event_tickets' ),
@@ -40,7 +40,7 @@ class REST {
 				'permission_callback' => array( static::class, 'can_manage_bookings' ),
 			),
 		) );
-		register_rest_route( static::NAMESPACE, '/events/(?P<id>[\d:]+)', array(
+		register_rest_route( static::REST_NAMESPACE, '/events/(?P<id>[\d:]+)', array(
 			array(
 				'methods' => 'GET',
 				'callback' => array( static::class, 'get_event' ),
@@ -57,7 +57,7 @@ class REST {
 				'permission_callback' => array( static::class, 'can_delete_events' ),
 			),
 		) );
-		register_rest_route( static::NAMESPACE, '/tickets/(?P<id>\d+)', array(
+		register_rest_route( static::REST_NAMESPACE, '/tickets/(?P<id>\d+)', array(
 			array(
 				'methods' => 'GET',
 				'callback' => array( static::class, 'get_ticket' ),
@@ -75,7 +75,7 @@ class REST {
 			),
 		) );
 
-		register_rest_route( static::NAMESPACE, '/locations', array(
+		register_rest_route( static::REST_NAMESPACE, '/locations', array(
 			array(
 				'methods' => 'GET',
 				'callback' => array( static::class, 'list_locations' ),
@@ -87,27 +87,27 @@ class REST {
 				'permission_callback' => array( static::class, 'can_edit_locations' ),
 			),
 		) );
-		register_rest_route( static::NAMESPACE, '/locations/countries', array(
+		register_rest_route( static::REST_NAMESPACE, '/locations/countries', array(
 			'methods'             => 'GET',
 			'callback'            => array( static::class, 'list_location_countries' ),
 			'permission_callback' => 'is_user_logged_in',
 		) );
-		register_rest_route( static::NAMESPACE, '/locations/regions', array(
+		register_rest_route( static::REST_NAMESPACE, '/locations/regions', array(
 			'methods'             => 'GET',
 			'callback'            => array( static::class, 'list_location_regions' ),
 			'permission_callback' => 'is_user_logged_in',
 		) );
-		register_rest_route( static::NAMESPACE, '/locations/states', array(
+		register_rest_route( static::REST_NAMESPACE, '/locations/states', array(
 			'methods'             => 'GET',
 			'callback'            => array( static::class, 'list_location_states' ),
 			'permission_callback' => 'is_user_logged_in',
 		) );
-		register_rest_route( static::NAMESPACE, '/locations/towns', array(
+		register_rest_route( static::REST_NAMESPACE, '/locations/towns', array(
 			'methods'             => 'GET',
 			'callback'            => array( static::class, 'list_location_towns' ),
 			'permission_callback' => 'is_user_logged_in',
 		) );
-		register_rest_route( static::NAMESPACE, '/locations/(?P<id>\d+)', array(
+		register_rest_route( static::REST_NAMESPACE, '/locations/(?P<id>\d+)', array(
 			array(
 				'methods' => 'GET',
 				'callback' => array( static::class, 'get_location' ),
@@ -125,7 +125,7 @@ class REST {
 			),
 		) );
 
-		register_rest_route( static::NAMESPACE, '/bookings', array(
+		register_rest_route( static::REST_NAMESPACE, '/bookings', array(
 			array(
 				'methods' => 'GET',
 				'callback' => array( static::class, 'list_bookings' ),
@@ -137,7 +137,7 @@ class REST {
 				'permission_callback' => array( static::class, 'can_create_booking' ),
 			),
 		) );
-		register_rest_route( static::NAMESPACE, '/bookings/(?P<id>[\w-]+)', array(
+		register_rest_route( static::REST_NAMESPACE, '/bookings/(?P<id>[\w-]+)', array(
 			array(
 				'methods' => 'GET',
 				'callback' => array( static::class, 'get_booking' ),
@@ -154,20 +154,20 @@ class REST {
 				'permission_callback' => array( static::class, 'can_manage_bookings' ),
 			),
 		) );
-		register_rest_route( static::NAMESPACE, '/bookings/(?P<id>[\w-]+)/status', array(
+		register_rest_route( static::REST_NAMESPACE, '/bookings/(?P<id>[\w-]+)/status', array(
 			'methods' => 'POST',
 			'callback' => array( static::class, 'set_booking_status' ),
 			'permission_callback' => array( static::class, 'can_manage_bookings' ),
 		) );
 
-		register_rest_route( static::NAMESPACE, '/media', array(
+		register_rest_route( static::REST_NAMESPACE, '/media', array(
 			'methods'             => 'POST',
 			'callback'            => array( static::class, 'upload_media' ),
 			'permission_callback' => array( static::class, 'can_upload_files' ),
 		) );
 
 		foreach ( static::term_routes() as $route => $taxonomy ) {
-			register_rest_route( static::NAMESPACE, '/' . $route, array(
+			register_rest_route( static::REST_NAMESPACE, '/' . $route, array(
 				array(
 					'methods' => 'GET',
 					'callback' => function( $request ) use ( $taxonomy ) {
@@ -183,7 +183,7 @@ class REST {
 					'permission_callback' => array( static::class, 'can_manage_terms' ),
 				),
 			) );
-			register_rest_route( static::NAMESPACE, '/' . $route . '/(?P<id>\d+)', array(
+			register_rest_route( static::REST_NAMESPACE, '/' . $route . '/(?P<id>\d+)', array(
 				array(
 					'methods' => 'GET',
 					'callback' => function( $request ) use ( $taxonomy ) {

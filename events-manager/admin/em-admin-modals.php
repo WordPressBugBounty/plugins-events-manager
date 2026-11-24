@@ -357,7 +357,7 @@ class EM_Admin_Modals {
 						<button class="button button-secondary dismiss-modal"><?php esc_html_e('No Thanks', 'events-manager'); ?></button>
 					</div>
 					<div>
-						<a href="https://eventsmanagerpro.com/newsletter/" class="button button-secondary" target="_blank"><?php esc_html_e('Learn More', 'events-manager'); ?></a>
+						<a href="<?php echo esc_url( em_utm_url( 'https://eventsmanagerpro.com/newsletter/', 'popup', 'newsletter' ) ); ?>" class="button button-secondary" target="_blank"><?php esc_html_e('Learn More', 'events-manager'); ?></a>
 					</div>
 				</footer>
 			</div><!-- modal -->
@@ -377,7 +377,7 @@ class EM_Admin_Modals {
 				<h3 style="margin: 0 0 5px; padding-bottom:0;"><?php esc_html_e('Subscribe to Our Newsletter', 'events-manager'); ?></h3>
 				<p><?php esc_html_e('Stay updated with the latest features, tips, and news about Events Manager by subscribing to our newsletter!', 'events-manager'); ?></p>
 				<div>
-					<a href="https://eventsmanagerpro.com/newsletter/" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;"><?php esc_html_e('Subscribe Now', 'events-manager'); ?></a>
+					<a href="<?php echo esc_url( em_utm_url( 'https://eventsmanagerpro.com/newsletter/', 'notice', 'newsletter' ) ); ?>" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;"><?php esc_html_e('Subscribe Now', 'events-manager'); ?></a>
 					<a href="<?php echo esc_url( admin_url('admin-ajax.php?action=em_dismiss_admin_notice&notice=newsletter-signup&redirect=1&nonce='. wp_create_nonce('em_dismiss_admin_noticenewsletter-signup'.get_current_user_id()) ) ); ?>" class="button button-secondary"><?php esc_html_e('Dismiss', 'events-manager'); ?></a>
 				</div>
 			</div>
@@ -397,7 +397,7 @@ class EM_Admin_Modals {
 				</header>
 				<div class="em-modal-content has-image" style="--font-size:16px;">
 					<div>
-						<p>For this weekend, get an extra discount on Events Manager Pro, with up to 35% off on some plans. Upgrade now to save! <a href="https://pxlink.cc/promo-gopro">learn more</a></p>
+						<p>For this weekend, get an extra discount on Events Manager Pro, with up to 35% off on some plans. Upgrade now to save! <a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/promo-gopro', 'popup', 'promo-gopro' ) ); ?>">learn more</a></p>
 					</div>
 					<div class="image">
 						<img src="<?php echo EM_DIR_URI . '/includes/images/events-manager.svg'; ?>">
@@ -405,7 +405,7 @@ class EM_Admin_Modals {
 				</div><!-- content -->
 				<footer class="em-submit-section input">
 					<div>
-						<a href="https://pxlink.cc/promo-gopro" class="button button-primary input" target="_blank" style="margin:10px auto; --accent-color:#429543; --accent-color-hover:#429543;">Go Pro</a>
+						<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/promo-gopro', 'popup', 'promo-gopro' ) ); ?>" class="button button-primary input" target="_blank" style="margin:10px auto; --accent-color:#429543; --accent-color-hover:#429543;">Go Pro</a>
 					</div>
 					<div>
 						<button class="button button-secondary dismiss-modal">Dismiss Notice</button>
@@ -430,9 +430,9 @@ class EM_Admin_Modals {
 				</div>
 				<div>
 					<h3 style="margin: 0 0 5px; padding-bottom:0;">Flash weekend sale, get up to 35% off!</h3>
-					<p>For this weekend, get an extra discount on Events Manager Pro, with up to 35% off on some plans. Upgrade now to save! <a href="https://pxlink.cc/promo-gopro">learn more</a></p>
+					<p>For this weekend, get an extra discount on Events Manager Pro, with up to 35% off on some plans. Upgrade now to save! <a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/promo-gopro', 'notice', 'promo-gopro' ) ); ?>">learn more</a></p>
 					<div>
-						<a href="https://pxlink.cc/promo-gopro-n" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">Go Pro!</a>
+						<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/promo-gopro-n', 'notice', 'promo-gopro' ) ); ?>" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">Go Pro!</a>
 						<a href="<?php echo esc_url( admin_url('admin-ajax.php?action=em_dismiss_admin_notice&notice=promo-popup&redirect=1&nonce='. wp_create_nonce('em_dismiss_admin_noticepromo-popup'.get_current_user_id()) ) ); ?>" class="button button-secondary"><?php esc_html_e('Dismiss', 'events-manager'); ?></a>
 					</div>
 				</div>
@@ -451,9 +451,9 @@ class EM_Admin_Modals {
 	/** Pro sites get a renew or upgrade link, everyone else goes to the Go Pro page. */
 	public static function hunt_sale_link( $source = 'modal' ) {
 		if ( defined('EMP_VERSION') ) {
-			return array( 'url' => 'https://eventsmanagerpro.com/gopro/?utm_source=events-manager&utm_medium=hunt-' . $source . '&utm_campaign=hunt-sale-renew', 'label' => 'Renew or Upgrade' );
+			return array( 'url' => em_utm_url( 'https://eventsmanagerpro.com/gopro/', $source === 'modal' ? 'popup' : 'notice', 'hunt-sale-renew' ), 'label' => 'Renew or Upgrade' );
 		}
-		return array( 'url' => 'https://eventsmanagerpro.com/gopro/?utm_source=events-manager&utm_medium=hunt-' . $source . '&utm_campaign=hunt-sale-gopro', 'label' => 'Go Pro' );
+		return array( 'url' => em_utm_url( 'https://eventsmanagerpro.com/gopro/', $source === 'modal' ? 'popup' : 'notice', 'hunt-sale-gopro' ), 'label' => 'Go Pro' );
 	}
 	
 	public static function hunt_popup(){
@@ -476,7 +476,7 @@ class EM_Admin_Modals {
 				</div><!-- content -->
 				<footer class="em-submit-section input">
 					<div>
-						<a href="https://pxlink.cc/hunt-rules-modal" class="button button-primary input" target="_blank" style="margin:10px 5px; --accent-color:#429543; --accent-color-hover:#429543;">See the Scoreboard</a>
+						<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/hunt-rules-modal', 'popup', 'hunt-rules' ) ); ?>" class="button button-primary input" target="_blank" style="margin:10px 5px; --accent-color:#429543; --accent-color-hover:#429543;">See the Scoreboard</a>
 						<a href="<?php echo esc_url( $sale['url'] ); ?>" class="button button-primary input" target="_blank" style="margin:10px 5px;"><?php echo esc_html( $sale['label'] ); ?></a>
 					</div>
 					<div>
@@ -503,7 +503,7 @@ class EM_Admin_Modals {
 				<h3 style="margin: 0 0 5px; padding-bottom:0;">The Security Hunt scoreboard is live</h3>
 				<p>The security fixes in this update came from our AI security hunt, and you can now see who's in the lead. Our sale is also back until <strong>Wednesday, November 11</strong>, with <strong>up to 35% off Pro</strong>.</p>
 				<div>
-					<a href="https://pxlink.cc/hunt-rules-notice" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">See the Scoreboard</a>
+					<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/hunt-rules-notice', 'notice', 'hunt-rules' ) ); ?>" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">See the Scoreboard</a>
 					<a href="<?php echo esc_url( $sale['url'] ); ?>" class="button button-primary input" target="_blank" style="margin-right:10px;"><?php echo esc_html( $sale['label'] ); ?></a>
 					<a href="<?php echo esc_url( admin_url('admin-ajax.php?action=em_dismiss_admin_notice&notice=security-hunt&redirect=1&nonce='. wp_create_nonce('em_dismiss_admin_noticesecurity-hunt'.get_current_user_id()) ) ); ?>" class="button button-secondary"><?php esc_html_e('Dismiss', 'events-manager'); ?></a>
 				</div>
@@ -550,7 +550,7 @@ class EM_Admin_Modals {
 				</div><!-- content -->
 				<footer class="em-submit-section input">
 					<div>
-						<a href="https://pxlink.cc/em-7-5" class="button button-primary input" target="_blank" style="margin:10px auto; --accent-color:#429543; --accent-color-hover:#429543;">Read the Announcement</a>
+						<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/em-7-5', 'popup', 'em-7-5' ) ); ?>" class="button button-primary input" target="_blank" style="margin:10px auto; --accent-color:#429543; --accent-color-hover:#429543;">Read the Announcement</a>
 					</div>
 					<div>
 						<button class="button button-secondary dismiss-modal">Dismiss Notice</button>
@@ -573,7 +573,7 @@ class EM_Admin_Modals {
 				<h3 style="margin: 0 0 5px; padding-bottom:0;">What's new in Events Manager 7.5</h3>
 				<p><?php echo esc_html( implode( '. ', static::update_features() ) ); ?>. There is more on the way for Events Manager Pro over the coming days.</p>
 				<div>
-					<a href="https://pxlink.cc/em-7-5" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">Read the Announcement</a>
+					<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/em-7-5', 'notice', 'em-7-5' ) ); ?>" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">Read the Announcement</a>
 					<a href="<?php echo esc_url( admin_url('admin-ajax.php?action=em_dismiss_admin_notice&notice=' . static::UPDATE_MODAL . '&redirect=1&nonce='. wp_create_nonce('em_dismiss_admin_notice' . static::UPDATE_MODAL . get_current_user_id()) ) ); ?>" class="button button-secondary"><?php esc_html_e('Dismiss', 'events-manager'); ?></a>
 				</div>
 			</div>
@@ -604,7 +604,7 @@ class EM_Admin_Modals {
 				<h3 style="margin: 0 0 5px; padding-bottom:0;">Black Friday Sale</h3>
 				<p>Our Black Friday sale is on, with savings on Events Manager Pro and lifetime licenses back for the sale.</p>
 				<div>
-					<a href="https://pxlink.cc/bf-26-promo" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">See the Black Friday Deals</a>
+					<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/bf-26-promo', 'notice', 'bf-26-promo' ) ); ?>" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">See the Black Friday Deals</a>
 					<a href="<?php echo esc_url( admin_url('admin-ajax.php?action=em_dismiss_admin_notice&notice=' . static::BF_NOTICE . '&redirect=1&nonce='. wp_create_nonce('em_dismiss_admin_notice' . static::BF_NOTICE . get_current_user_id()) ) ); ?>" class="button button-secondary em-bf-dismiss"><?php esc_html_e('Dismiss', 'events-manager'); ?></a>
 				</div>
 			</div>
@@ -624,7 +624,7 @@ class EM_Admin_Modals {
 				<h3>Events Manager Pro - License Expired</h3>
 				<p>Your Pro license has expired, meaning you will not have access to our latest updates and Pro support. Please renew your license to get access to the latest features and our Pro support.</p>
 				<p>We are regularly adding new features, don't miss out and renew now!</p>
-				<a href="https://eventsmanagerpro.com/gopro/?utm_source=events-manager&utm_medium=plugin-notice&utm_campaign=plugins" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">Renew Now!</a>
+				<a href="<?php echo esc_url( em_utm_url( 'https://eventsmanagerpro.com/gopro/', 'notice', 'renew' ) ); ?>" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">Renew Now!</a>
 			</div>
 		</div><!-- content -->
 		<?php
@@ -648,8 +648,8 @@ class EM_Admin_Modals {
 				<?php else : ?>
 				<p>Renew now to maintain access to our latest updates and Pro support, or enable automatic renewal from your account page so a renewal is never missed.</p>
 				<?php endif; ?>
-				<a href="https://pxlink.cc/notice-expiry" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">Renew Now</a>
-				<a href="https://pxlink.cc/notice-expiry" class="button button-secondary" target="_blank">Enable Automatic Renewal</a>
+				<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/notice-expiry', 'notice', 'renew' ) ); ?>" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">Renew Now</a>
+				<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/notice-expiry', 'notice', 'autorenew' ) ); ?>" class="button button-secondary" target="_blank">Enable Automatic Renewal</a>
 			</div>
 		</div><!-- content -->
 		<?php
@@ -668,7 +668,7 @@ class EM_Admin_Modals {
 			<div>
 				<h3>Events Manager Pro - Save 10% on Your Next Renewal</h3>
 				<p>Your Pro license expires on <?php echo esc_html( $expiry_date ); ?>. Save a payment method and enable automatic renewal from your account page before 5 October 2026 and that renewal is 10% off. Your current plan pricing stays as it is, and you can turn automatic renewal off again at any time.</p>
-				<a href="https://pxlink.cc/promo-autorenew" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">Enable Automatic Renewal</a>
+				<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/promo-autorenew', 'notice', 'autorenew' ) ); ?>" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">Enable Automatic Renewal</a>
 				<a href="<?php echo esc_url( admin_url('admin-ajax.php?action=em_dismiss_admin_notice&notice=' . static::autorenew_notice_name() . '&redirect=1&nonce='. wp_create_nonce('em_dismiss_admin_notice' . static::autorenew_notice_name() . get_current_user_id()) ) ); ?>" class="button button-secondary"><?php esc_html_e('Dismiss', 'events-manager'); ?></a>
 			</div>
 		</div><!-- content -->
@@ -694,8 +694,8 @@ class EM_Admin_Modals {
 				<p>Your Pro license has expired, so this site is not receiving Pro updates or support. Renew before 5 October 2026 and you keep your previous pricing rather than today's. Log in to your account to see your rate.</p>
 				<p>Depending on your plan, your next renewal is 10% off by keeping automatic renewals enabled. You can turn it off from your account page at any time.</p>
 				<?php endif; ?>
-				<a href="https://pxlink.cc/promo-comeback" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">Renew Now</a>
-				<a href="https://pxlink.cc/promo-comeback" class="button button-secondary" target="_blank">My Account</a>
+				<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/promo-comeback', 'notice', 'comeback' ) ); ?>" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">Renew Now</a>
+				<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/promo-comeback', 'notice', 'comeback' ) ); ?>" class="button button-secondary" target="_blank">My Account</a>
 			</div>
 		</div><!-- content -->
 		<?php
