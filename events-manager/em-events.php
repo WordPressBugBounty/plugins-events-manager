@@ -214,9 +214,9 @@ function em_content_page_title($original_content, $id = null) {
 				if( !empty($_REQUEST['action']) && $_REQUEST['action'] = 'edit' ){
 					if( is_object($EM_Event) && $EM_Event->event_id){					
 						if($EM_Event->is_recurring( true )){
-							$content = __( "Reschedule Events", 'events-manager')." '{$EM_Event->event_name}'";
+							$content = __( "Reschedule Events", 'events-manager')." '". esc_html($EM_Event->event_name) ."'";
 						}else{
-							$content = __( "Edit Event", 'events-manager') . " '" . $EM_Event->event_name . "'";
+							$content = __( "Edit Event", 'events-manager') . " '" . esc_html($EM_Event->event_name) . "'";
 						}
 					}else{
 						$content = __( 'Add Event', 'events-manager');
@@ -323,12 +323,15 @@ function em_wp_the_title($data, $id = null){
 				return apply_filters('em_wp_the_title', em_content_page_title($data, $id)) ;
 			}
 		}elseif( is_single() && !empty($post->post_type) ){
+			// the stored title is parsed as a format only when its author may write raw HTML, otherwise a submitted title could pick placeholders or conditionals that rewrite the surrounding markup
 			if( Archetypes::is_event($post) ){
 				$EM_Event = em_get_event($post);
-				return apply_filters('em_wp_the_title', $EM_Event->output($data)) ;
+				$title = EM_Object::is_trusted_author( $EM_Event->event_owner, $EM_Event->event_owner_anonymous ) ? $EM_Event->output($data) : $data;
+				return apply_filters('em_wp_the_title', $title) ;
 			}elseif( $post->post_type == EM_POST_TYPE_LOCATION ){
 				$EM_Location = em_get_location($post);
-				return apply_filters('em_wp_the_title', $EM_Location->output($data)) ;
+				$title = EM_Object::is_trusted_author( $EM_Location->location_owner, $EM_Location->owner_anonymous ) ? $EM_Location->output($data) : $data;
+				return apply_filters('em_wp_the_title', $title) ;
 			}
 		}
 	}

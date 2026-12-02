@@ -37,6 +37,8 @@ class OAuth_API_Admin_Settings {
 	public static function em_settings_save_apps(){
 		$api = static::get_api_class();
 		if( $api::get_option_dataset() == 'dbem_oauth' ) return;
+		// the app fields sit on the general tab, so a save from another settings tab must not blank them
+		if( !isset($_REQUEST[$api::get_option_dataset()]) ) return;
 		$option_names = array($api::get_option_name().'_app_id', $api::get_option_name().'_app_secret');
 		foreach( $option_names as $option_name ){
 			$value = !empty($_REQUEST[$api::get_option_dataset()][$option_name]) ? $_REQUEST[$api::get_option_dataset()][$option_name] : '';

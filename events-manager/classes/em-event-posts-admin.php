@@ -240,9 +240,9 @@ class EM_Event_Posts_Admin{
 					if( $EM_Location->can_manage('edit_locations', 'edit_others_locations') ) {
 						$actions[] = "<a href='". esc_url($EM_Location->get_edit_url())."'>". esc_html__('Edit') ."</a>";
 					}
-					echo "<strong><a href='". $EM_Location->get_permalink()."'>" . $EM_Location->location_name . "</a></strong>";
+					echo "<strong><a href='". esc_url($EM_Location->get_permalink())."'>" . esc_html($EM_Location->location_name) . "</a></strong>";
 					echo "<span class='row-actions'> - ". implode(' | ', $actions) . "</span>";
-					echo "<br/>" . $EM_Location->location_address . " - " . $EM_Location->location_town;
+					echo "<br/>" . esc_html($EM_Location->location_address) . " - " . esc_html($EM_Location->location_town);
 					if( $EM_Event->is_hybrid() ){
 						echo "<br/>" . $EM_Event->get_event_location()->get_admin_column();
 					}
@@ -407,9 +407,9 @@ class EM_Event_Recurring_Posts_Admin{
 						if( $EM_Location->can_manage('edit_locations', 'edit_others_locations') ) {
 							$actions[] = "<a href='". esc_url($EM_Location->get_edit_url())."'>". esc_html__('Edit') ."</a>";
 						}
-						echo "<strong><a href='". $EM_Location->get_permalink()."'>" . $EM_Location->location_name . "</a></strong>";
+						echo "<strong><a href='". esc_url($EM_Location->get_permalink())."'>" . esc_html($EM_Location->location_name) . "</a></strong>";
 						echo "<span class='row-actions'> - ". implode(' | ', $actions) . "</span>";
-						echo "<br/>" . $EM_Location->location_address . " - " . $EM_Location->location_town;
+						echo "<br/>" . esc_html($EM_Location->location_address) . " - " . esc_html($EM_Location->location_town);
 					}else{
 						echo __('None','events-manager');
 					}

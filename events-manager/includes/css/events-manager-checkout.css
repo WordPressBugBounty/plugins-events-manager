@@ -1104,6 +1104,7 @@ html.em-checkout-overlay-open body {
     transition: none;
   }
 }
+/* The date strip picker of a recurring event's booking form (forms/bookingform/recurring/dates.php): a side-scrolling row of dates that reads as a row of tabs, the chosen date the open one, and that date's times under it as buttons. Included by the inline booking form and by the booking checkout, each of which sets the --em-dates-* colors it draws with. */
 /* What the booking checkout adds to the shell: the booking form arranged in it, ticket steppers, the details fields and their errors, the hold line and coupon field in the summary, and the confirmation. The booking card that opens it is styled in the main stylesheet (partials/_booking-card.scss). */
 .em.pixelbones.em-checkout {
   /* The booking form in the checkout (placeholders/bookingform.php in forms/bookingform/booking-checkout.php). Its wrapper and form leave their sections to the main column, which stacks them each as wide as the column, and its summary section is the summary rail: beside the column on wide screens, under the toggle on a phone. */
@@ -1327,6 +1328,18 @@ html.em-checkout-overlay-open body {
 .em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker .em-booking-recurrences .em-booking-timeslots-list {
   grid-template-columns: minmax(0, 1fr) !important;
 }
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates {
+  --em-dates-accent: var(--em-checkout-accent);
+  --em-dates-accent-tint: var(--em-checkout-accent-tint);
+  --em-dates-text: var(--em-checkout-text);
+  --em-dates-strong: var(--em-checkout-text-strong);
+  --em-dates-muted: var(--em-checkout-muted);
+  --em-dates-faint: #b8b8b8;
+  --em-dates-border: var(--em-checkout-border);
+  --em-dates-hover: var(--em-checkout-aside);
+  --em-dates-surface: var(--em-checkout-surface);
+  --em-dates-radius: var(--em-checkout-radius);
+}
 .em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker .em-booking-recurrences .em-booking-recurrence,
 .em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker .em-booking-timeslots-list .em-booking-recurrence {
   display: flex !important;
@@ -1387,6 +1400,359 @@ html.em-checkout-overlay-open body {
   background: var(--em-checkout-aside) !important;
   color: var(--em-checkout-muted) !important;
   opacity: 1;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  width: 100%;
+  width: calc(100% - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates {
+  min-width: 0;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 6px;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-month {
+  appearance: none !important;
+  box-sizing: content-box !important;
+  width: auto;
+  min-width: 0 !important;
+  min-height: 22px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 4px 24px 4px 4px !important;
+  border: 0 !important;
+  border-radius: var(--em-dates-radius) !important;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23707070' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center !important;
+  box-shadow: none !important;
+  color: var(--em-dates-strong) !important;
+  font-family: inherit !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.5 !important;
+  cursor: pointer;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-month:hover {
+  background-color: var(--em-dates-hover) !important;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-month:focus-visible {
+  outline: 2px solid var(--em-dates-accent);
+  outline-offset: 1px;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-month[type=month] {
+  position: relative;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-month[type=month]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-arrows {
+  display: flex;
+  gap: 6px;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-arrows button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 32px !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--em-dates-border) !important;
+  border-radius: 50% !important;
+  background: var(--em-dates-surface) !important;
+  box-shadow: none !important;
+  color: var(--em-dates-text) !important;
+  line-height: 1 !important;
+  cursor: pointer;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-arrows button svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-arrows button:hover:not(:disabled) {
+  border-color: var(--em-dates-accent) !important;
+  color: var(--em-dates-accent) !important;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-arrows button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+[dir=rtl] .em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-arrows svg {
+  transform: scaleX(-1);
+}
+[dir=rtl] .em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-month {
+  padding: 4px 4px 4px 24px !important;
+  background-position: left 8px center !important;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates.loading .em-booking-dates-arrows button {
+  cursor: progress;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-list {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--em-dates-border);
+  mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-list::-webkit-scrollbar {
+  display: none;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-list.at-start {
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-list.at-end {
+  mask-image: linear-gradient(to right, transparent 0, #000 28px);
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-list.at-start.at-end {
+  mask-image: none;
+}
+[dir=rtl] .em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-list.at-start:not(.at-end) {
+  mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent 100%);
+}
+[dir=rtl] .em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-list.at-end:not(.at-start) {
+  mask-image: linear-gradient(to left, transparent 0, #000 28px);
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-divider {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  align-self: stretch;
+  margin: 6px 4px 8px 8px;
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid var(--em-dates-border);
+  color: var(--em-dates-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-divider span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date {
+  display: grid !important;
+  flex: 0 0 auto;
+  justify-items: center;
+  gap: 1px;
+  width: 60px !important;
+  min-width: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 8px 2px 7px !important;
+  border: 0 !important;
+  border-bottom: 3px solid transparent !important;
+  border-radius: var(--em-dates-radius) var(--em-dates-radius) 0 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--em-dates-text) !important;
+  font-family: inherit !important;
+  font-size: inherit;
+  font-weight: normal !important;
+  letter-spacing: 0 !important;
+  line-height: 1.2 !important;
+  text-transform: none !important;
+  scroll-snap-align: start;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date .em-booking-date-weekday {
+  color: var(--em-dates-muted);
+  font-size: 12px;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date .em-booking-date-day {
+  color: var(--em-dates-strong);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date .em-booking-date-status {
+  max-width: 100%;
+  min-height: 13px;
+  overflow: hidden;
+  color: var(--em-dates-muted);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date:not(:disabled):hover {
+  background: var(--em-dates-hover) !important;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date:focus-visible {
+  outline: 2px solid var(--em-dates-accent);
+  outline-offset: -2px;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date.selected {
+  border-bottom-color: var(--em-dates-accent) !important;
+  background: var(--em-dates-accent-tint) !important;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date.selected .em-booking-date-weekday,
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date.selected .em-booking-date-day {
+  color: var(--em-dates-accent);
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date.scarce .em-booking-date-status {
+  color: #a15c00;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date:disabled {
+  opacity: 1 !important;
+  cursor: default;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date.fully-booked .em-booking-date-day {
+  color: var(--em-dates-muted);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date.unavailable .em-booking-date-weekday, .em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date.unavailable .em-booking-date-day {
+  color: var(--em-dates-faint);
+  font-weight: 400;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-date:focus:not(:focus-visible),
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-month:focus:not(:focus-visible),
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates-arrows button:focus:not(:focus-visible) {
+  outline: none;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences > h3 {
+  display: none !important;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences p.em-timezone {
+  --em-iconified-font-size: 13px;
+  margin: 0 !important;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences p.em-timezone button.em-selectize-iconified {
+  color: var(--em-dates-muted) !important;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences p.em-timezone .selectize-control {
+  max-width: 360px;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences p.more-recurrenes {
+  display: none;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .no-recurrences {
+  color: var(--em-dates-muted);
+  font-size: 14px;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .em-booking-timeslots-list, .em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences.skeleton {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)) !important;
+  gap: 8px;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences.skeleton > h3, .em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences.skeleton > p {
+  grid-column: 1/-1;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .em-booking-recurrence {
+  display: grid !important;
+  align-content: center;
+  justify-content: center;
+  justify-items: center;
+  gap: 1px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  margin: 0 !important;
+  padding: 8px 10px !important;
+  border-radius: var(--em-dates-radius) !important;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+  transform: none !important;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .em-booking-recurrence:not(.skeleton-item) {
+  border: 1px solid var(--em-dates-border) !important;
+  background: var(--em-dates-surface) !important;
+  box-shadow: none !important;
+  color: var(--em-dates-text) !important;
+  text-decoration: none !important;
+  opacity: 1 !important;
+  cursor: pointer;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .em-booking-recurrence.skeleton-item {
+  height: auto;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .em-booking-recurrence * {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .em-booking-recurrence .em-icon {
+  display: none !important;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .em-booking-recurrence .em-booking-recurrence-date {
+  color: var(--em-dates-muted);
+  font-size: 12px;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .em-booking-recurrence .em-booking-recurrence-time {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .em-booking-recurrence .em-booking-recurrence-spaces {
+  color: var(--em-dates-muted);
+  font-size: 11.5px;
+  font-style: normal;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .em-booking-recurrence:not([disabled]):not(.skeleton-item):hover, .em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .em-booking-recurrence:not([disabled]):not(.skeleton-item):focus-visible {
+  border-color: var(--em-dates-accent) !important;
+  outline: none;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .em-booking-recurrence.selected:not(.skeleton-item) {
+  border-color: var(--em-dates-accent) !important;
+  background: var(--em-dates-accent-tint) !important;
+  box-shadow: inset 0 0 0 1px var(--em-dates-accent) !important;
+  color: var(--em-dates-accent) !important;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .em-booking-recurrence[disabled]:not(.skeleton-item) {
+  background: var(--em-dates-hover) !important;
+  color: var(--em-dates-muted) !important;
+  cursor: not-allowed;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences .em-booking-recurrence[disabled]:not(.skeleton-item) .em-booking-recurrence-time {
+  font-weight: 400;
+  text-decoration: line-through;
+}
+.em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-dates[data-picker=date] ~ .em-booking-recurrences:not(.several) {
+  display: none !important;
+}
+@media (min-width: 750px) {
+  .em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates {
+    width: calc(100% - 42px);
+  }
+}
+@media (min-width: 1000px) {
+  .em.pixelbones.em-checkout.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates {
+    width: calc(100% - 76px);
+  }
+}
+.em.pixelbones.em-checkout.em-booking-checkout.picker-date > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences:not(.several) {
+  display: none !important;
 }
 @media (min-width: 750px) {
   .em.pixelbones.em-checkout.em-booking-checkout.picker-date > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-calendar {

@@ -189,6 +189,9 @@ function em_event_form($args = array()){
 	    }
 		if( empty($EM_Event->event_id) ){
 			$EM_Event = ( is_object($EM_Event) && get_class($EM_Event) == 'EM_Event') ? $EM_Event : new EM_Event();
+			if( empty($EM_Event->event_archetype) ){
+				$EM_Event->event_archetype = Archetypes::is_event( $archetype, false ) ? $archetype : Archetypes::get_current();
+			}
 			//Give a default location & category
 			$default_cat = em_get_option('dbem_default_category', $archetype);
 			$default_loc = em_get_option('dbem_default_location', $archetype);

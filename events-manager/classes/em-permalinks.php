@@ -394,7 +394,9 @@ function em_get_my_bookings_url( $person_id = 0 ){
 	// @todo remove bp condition and add it to bp-em-core.php
 	if( !empty($bp->events->link) ){
 		//get member url
-		if( $person_id && function_exists('bp_core_get_user_domain') ){
+		if( $person_id && function_exists('bp_members_get_user_url') ){
+			$url = trailingslashit( bp_members_get_user_url($person_id) ).BP_EM_SLUG.'/attending/';
+		}elseif( $person_id && function_exists('bp_core_get_user_domain') ){
 			$url = trailingslashit( bp_core_get_user_domain($person_id) ).BP_EM_SLUG.'/attending/';
 		}else{
 			$url = $bp->events->link.'attending/';

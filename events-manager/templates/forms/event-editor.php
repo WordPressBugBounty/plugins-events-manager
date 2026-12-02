@@ -139,6 +139,7 @@ $id = rand(); // not related to searches, so we'll just add an ID for good pract
 			    <?php endif; ?>
 			</p>
 			<input type="hidden" name="event_id" value="<?php echo $EM_Event->event_id; ?>" >
+			<input type="hidden" name="event_archetype" value="<?php echo esc_attr($EM_Event->event_archetype); ?>" >
 			<input type="hidden" name="_wpnonce" value="<?php echo wp_create_nonce('wpnonce_event_save'); ?>" >
 			<input type="hidden" name="action" value="event_save" >
 			<?php if( !empty($_REQUEST['redirect_to']) ): ?>

@@ -282,6 +282,10 @@ class EM_Ticket extends EM_Object {
 		} elseif ( in_array( $prop, [ 'description', 'ticket_description' ] ) ) {
 			$this->ticket_description = $val;
 		} elseif ( $prop === 'event' && $val instanceof EM_Event ) {
+			// EM_Ticket::get() shares one ticket between the timeslots and occurrences it is loaded for, so whether it is available was worked out for the event it was bound to before
+			if ( $this->event !== $val ) {
+				$this->is_available = null;
+			}
 			$this->event = $val;
 			$this->event_id = $this->event->event_id;
 		} elseif ( in_array( $prop, [ 'ticket_start', 'start' ] ) ) {

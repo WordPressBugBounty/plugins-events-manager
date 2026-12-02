@@ -27,7 +27,12 @@ $id = $EM_Event->event_id;
 		</div>
 	<?php else: ?>
 		<div class="em-booking-recurrence-picker mode-<?php echo esc_attr( em_get_option('dbem_recurrence_picker' ) ); ?>" data-nonce="<?php echo wp_create_nonce('booking_recurrences'); ?>">
-			<?php include em_locate_template( 'forms/bookingform/recurring/calendar.php' ); ?>
+			<?php if ( em_get_option('dbem_recurrence_picker') === 'dates' ) : ?>
+				<?php include em_locate_template( 'forms/bookingform/recurring/dates.php' ); ?>
+				<?php if ( !empty( $recurrence_dates['selected'] ) ) $scope = $recurrence_dates['selected']; // the times first listed are those of the date the strip opens on ?>
+			<?php else : ?>
+				<?php include em_locate_template( 'forms/bookingform/recurring/calendar.php' ); ?>
+			<?php endif; ?>
 			<?php include em_locate_template( 'forms/bookingform/recurring/booking-recurrences.php' ); ?>
 		</div>
 		<?php include em_locate_template( 'forms/bookingform/recurring/booking-recurrences-skeleton.php' ); ?>

@@ -127,7 +127,28 @@ function em_init_actions_start() {
 					if ( !empty($_REQUEST['timezone']) && preg_match('/^(([A-Za-z0-9-_]+\/[A-Za-z0-9-_]+)|([A-Za-z]{1,4})|(UTC|GMT)(\+|-)[0-9]{1,2}([\.:][0-9]{2})?)$/', $_REQUEST['timezone']) ) {
 						$EM_Event->set_timezone( $_REQUEST['timezone'] );
 					}
+					// a time followed into another timezone can start the day before or after the date asked for, so its times are those of the date it starts on there
+					$followed = !empty( $_REQUEST['event'] ) ? EM\Recurrences\Recurrence_Dates::get_occurrence_date( $EM_Event, $_REQUEST['event'], $EM_Event->event_timezone ) : false;
+					if ( $followed ) $scope = $followed;
 					include em_locate_template( 'forms/bookingform/recurring/booking-recurrences.php' );
+				} else {
+					echo '<div class="em-booking-form-error">' . __( 'Invalid request', 'events-manager' ) . '</div>';
+				}
+				exit();
+			} elseif ( $_REQUEST['action'] == 'booking_recurrence_dates' ) {
+				if ( !empty( $_REQUEST['event_id'] ) && !empty( $_REQUEST['nonce'] ) && wp_verify_nonce( $_REQUEST['nonce'], 'booking_recurrences' ) ) {
+					$EM_Event = em_get_event( $_REQUEST['event_id'] );
+					// get the page of dates requested
+					$dates_args = array( 'direction' => !empty($_REQUEST['direction']) && $_REQUEST['direction'] === 'previous' ? 'previous' : 'next' );
+					if ( !empty($_REQUEST['from']) && preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', $_REQUEST['from']) ) {
+						$dates_args['from'] = $_REQUEST['from'];
+					}
+					if ( !empty($_REQUEST['timezone']) && preg_match('/^(([A-Za-z0-9-_]+\/[A-Za-z0-9-_]+)|([A-Za-z]{1,4})|(UTC|GMT)(\+|-)[0-9]{1,2}([\.:][0-9]{2})?)$/', $_REQUEST['timezone']) ) {
+						$dates_args['timezone'] = $_REQUEST['timezone'];
+					}
+					if ( $EM_Event->is_published() && ( $EM_Event->is_viewable() || $EM_Event->can_manage('manage_bookings','manage_others_bookings') ) ) {
+						include em_locate_template( 'forms/bookingform/recurring/dates.php' );
+					}
 				} else {
 					echo '<div class="em-booking-form-error">' . __( 'Invalid request', 'events-manager' ) . '</div>';
 				}
@@ -237,7 +258,7 @@ function em_init_actions_start() {
 				$return = array('result'=>false, 'success'=>false, 'message'=>$EM_Event->feedback_message, 'errors'=>$EM_Event->errors);
 			}
 			echo EM_Object::json_encode($return);
-			edit();
+			die();
 		}
 	}
 	
@@ -332,6 +353,12 @@ function em_init_actions_start() {
 					WHERE ( `location_name` LIKE %s ) AND location_status=1 $location_cond LIMIT $limit OFFSET $offset
 				", $term); // 'label' is now for backwards compatibility
 				$results = $wpdb->get_results($sql);
+				// a password-protected location keeps its address from anyone its own page and the REST location read would refuse
+				foreach( $results as $result ){
+					if( em_get_location( $result->id )->password_required() ){
+						foreach( array('address', 'town', 'state', 'region', 'postcode', 'country', 'latitude', 'longitude') as $field ) $result->$field = '';
+					}
+				}
 			}
 			$results = apply_filters('em_actions_locations_search_results', $results);
 			echo EM_Object::json_encode($results);
@@ -777,6 +804,9 @@ function em_init_actions_start() {
 			if( !empty($_REQUEST['region']) ){
 				$conds[] = $wpdb->prepare("( location_region = '%s' )", $_REQUEST['region']);
 			}
+			if( !current_user_can('read_private_locations') ){
+				$conds[] = 'location_private = 0';
+			}
 			$cond = (count($conds) > 0) ? "AND ".implode(' AND ', $conds):'';
 			$results = $wpdb->get_col("SELECT DISTINCT location_state FROM " . EM_LOCATIONS_TABLE ." WHERE location_state IS NOT NULL AND location_state != '' AND location_status = 1 $cond ORDER BY location_state");
 			if( $_REQUEST['return_html'] ) {
@@ -786,7 +816,7 @@ function em_init_actions_start() {
 				<option value=''><?php echo em_get_option('dbem_search_form_states_label') ?></option>
 				<?php
 				foreach( $results as $result ){
-					echo "<option>{$result}</option>";
+					echo '<option>'. esc_html($result) .'</option>';
 				}
 				$return = ob_get_clean();
 				echo apply_filters('em_ajax_search_states', $return);
@@ -808,6 +838,9 @@ function em_init_actions_start() {
 			if( !empty($_REQUEST['state']) ){
 				$conds[] = $wpdb->prepare("(location_state = '%s' )", $_REQUEST['state']);
 			}
+			if( !current_user_can('read_private_locations') ){
+				$conds[] = 'location_private = 0';
+			}
 			$cond = (count($conds) > 0) ? "AND ".implode(' AND ', $conds):'';
 			$results = $wpdb->get_col("SELECT DISTINCT location_town FROM " . EM_LOCATIONS_TABLE ." WHERE location_town IS NOT NULL AND location_town != '' AND location_status = 1 $cond  ORDER BY location_town");
 			if( $_REQUEST['return_html'] ) {
@@ -817,7 +850,7 @@ function em_init_actions_start() {
 				<option value=''><?php echo em_get_option('dbem_search_form_towns_label'); ?></option>
 				<?php			
 				foreach( $results as $result ){
-					echo "<option>$result</option>";
+					echo '<option>'. esc_html($result) .'</option>';
 				}
 				$return = ob_get_clean();
 				echo apply_filters('em_ajax_search_towns', $return);
@@ -833,6 +866,9 @@ function em_init_actions_start() {
 			if( !empty($_REQUEST['country']) ){
 				$conds[] = $wpdb->prepare("(location_country = '%s' )", $_REQUEST['country']);
 			}
+			if( !current_user_can('read_private_locations') ){
+				$conds[] = 'location_private = 0';
+			}
 			$cond = (count($conds) > 0) ? "AND ".implode(' AND ', $conds):'';
 			$results = $wpdb->get_results("SELECT DISTINCT location_region AS value FROM " . EM_LOCATIONS_TABLE ." WHERE location_region IS NOT NULL AND location_region != '' AND location_status = 1 $cond  ORDER BY location_region");
 			if( $_REQUEST['return_html'] ) {
@@ -842,7 +878,7 @@ function em_init_actions_start() {
 				<option value=''><?php echo em_get_option('dbem_search_form_regions_label'); ?></option>
 				<?php	
 				foreach( $results as $result ){
-					echo "<option>{$result->value}</option>";
+					echo '<option>'. esc_html($result->value) .'</option>';
 				}
 				$return = ob_get_clean();
 				echo apply_filters('em_ajax_search_regions', $return);

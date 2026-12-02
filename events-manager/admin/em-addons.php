@@ -52,6 +52,7 @@ class Addons {
 			'events-manager-io'      => 'EM_IO\License',
 			'events-manager-connect' => 'EM\Connect\License',
 			'events-manager-zoom-pro' => 'EM\Zoom\License',
+			'events-manager-conversion-tracking' => 'EM\Conversion_Tracking\Server\License',
 		) );
 	}
 
@@ -813,9 +814,10 @@ class Addons {
 			'expired'    => __( 'License expired', 'events-manager' ),
 			'licensed'   => __( 'Licensed', 'events-manager' ),
 		);
+		// the plans that include it, cheapest first as the store lists them ("Pro and Pro Plus")
 		$included = array();
-		foreach ( $addon['included_in'] as $plan ) {
-			if ( ! empty( $catalogue['plans'][ $plan ] ) ) {
+		foreach ( array_unique( array_merge( array( 'pro', 'pro-plus' ), $addon['included_in'] ) ) as $plan ) {
+			if ( in_array( $plan, $addon['included_in'], true ) && ! empty( $catalogue['plans'][ $plan ] ) ) {
 				$included[] = $catalogue['plans'][ $plan ]['short'];
 			}
 		}
@@ -851,8 +853,8 @@ class Addons {
 					<?php
 					static::from_price( $addon['from'], $addon['from_deal'] ?? 0, $addon['save_up_to'] ?? 0 );
 					if ( $included ) {
-						// translators: %s: plan name
-						echo '<span class="em-addon-included">' . esc_html( sprintf( __( 'or included with %s', 'events-manager' ), implode( ', ', $included ) ) ) . '</span>';
+						// translators: %s: plan names, such as Pro Plus, or Pro and Pro Plus
+						echo '<span class="em-addon-included">' . esc_html( sprintf( __( 'or included with %s', 'events-manager' ), wp_sprintf( '%l', $included ) ) ) . '</span>';
 					}
 					?>
 				</p>

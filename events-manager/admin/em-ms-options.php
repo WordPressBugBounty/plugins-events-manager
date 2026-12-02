@@ -91,7 +91,7 @@ function em_ms_admin_options_page() {
 				$general_tab_link = '';
 			}
 			?>
-			<a href="<?php echo $general_tab_link ?>#general" id="em-menu-general" class="nav-tab nav-tab-active"><?php esc_html_e('General','events-manager'); ?></a>
+			<a href="<?php echo $general_tab_link ?>#general" id="em-menu-general" class="nav-tab <?php if( !$tabs_enabled || empty($_GET['em_tab']) || $_GET['em_tab'] === 'general' ) echo 'nav-tab-active'; ?>"><?php esc_html_e('General','events-manager'); ?></a>
 			<?php
 			$custom_tabs = apply_filters('em_ms_options_page_tabs', array());
 			foreach( $custom_tabs as $tab_key => $tab_name ){

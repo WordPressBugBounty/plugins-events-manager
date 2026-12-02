@@ -128,7 +128,7 @@ function em_bookings_event(){
 		<div class="input">
 			
 			<?php if( is_admin() ): ?><h1 class="wp-heading-inline"><?php else: ?><h2><?php endif; ?>
-  			<?php echo sprintf(__('Manage %s Bookings', 'events-manager'), "'{$EM_Event->event_name}'"); ?>
+  			<?php echo sprintf(__('Manage %s Bookings', 'events-manager'), "'". esc_html($EM_Event->event_name) ."'"); ?>
   		    <?php if( !is_admin() ): ?></h2><?php else: ?></h1><?php endif; // inverted to help IDEs ?>
   			<a href="<?php echo $EM_Event->get_permalink(); ?>" class="button button-secondary"><?php echo sprintf(__('View %s','events-manager'), __('Event', 'events-manager')) ?></a>
   			<a href="<?php echo $EM_Event->get_edit_url(); ?>" class="button button-secondary"><?php echo sprintf(__('Edit %s','events-manager'), __('Event', 'events-manager')) ?></a>
@@ -184,7 +184,7 @@ function em_bookings_event(){
 				<div class="em-notice em-notice-icon" >
 					<span class="em-icon em-icon-info"></span>
 					<?php
-					$recurring_link = '<a href="'. esc_url( add_query_arg('event_id', $EM_Event->get_recurring_event()->event_id) ) . '">' . $EM_Event->event_name . '</a>';
+					$recurring_link = '<a href="'. esc_url( add_query_arg('event_id', $EM_Event->get_recurring_event()->event_id) ) . '">' . esc_html( $EM_Event->event_name ) . '</a>';
 					?>
 					<span><?php echo sprintf( esc_html__('This is a %s recurrence of %s.', 'events-manager'), strtolower( $label_single ), $recurring_link ); ?></span>
 					<?php if( !empty($timeslots) ) : ?>
@@ -230,7 +230,7 @@ function em_bookings_event(){
 				<?php if( $EM_Event->location_id == 0 ): ?>
 				<em><?php esc_html_e('No Location', 'events-manager'); ?></em>
 				<?php else: ?>
-				<a class="row-title" href="<?php echo admin_url(); ?>post.php?action=edit&amp;post=<?php echo $EM_Event->get_location()->post_id ?>"><?php echo ($EM_Event->get_location()->location_name); ?></a>
+				<a class="row-title" href="<?php echo admin_url(); ?>post.php?action=edit&amp;post=<?php echo $EM_Event->get_location()->post_id ?>"><?php echo esc_html($EM_Event->get_location()->location_name); ?></a>
 				<?php endif; ?>
 			</p>
 			<?php if( em_get_option('dbem_booking_charts_event') && class_exists('\EM\Admin\Dashboard') ): ?>
@@ -300,7 +300,7 @@ function em_bookings_ticket(){
 		<div class="input">
 			
 			<?php if( is_admin() ): ?><h1 class="wp-heading-inline"><?php else: ?><h2><?php endif; ?>
-			<?php echo sprintf(__('Ticket for %s', 'events-manager'), "'{$EM_Event->name}'"); ?><?php echo sprintf(__('Manage %s Bookings', 'events-manager'), "'{$EM_Event->event_name}'"); ?>
+			<?php echo sprintf(__('Ticket for %s', 'events-manager'), "'". esc_html($EM_Event->name) ."'"); ?><?php echo sprintf(__('Manage %s Bookings', 'events-manager'), "'". esc_html($EM_Event->event_name) ."'"); ?>
 			<?php if( !is_admin() ): ?></h2><?php else: ?></h1><?php endif; // inverted to help IDEs ?>
 	        <a href="<?php echo $EM_Event->get_edit_url(); ?>" class="button button-secondary"><?php esc_html_e('View/Edit Event','events-manager') ?></a>
 	        <a href="<?php echo $EM_Event->get_bookings_url(); ?>" class="button button-secondary"><?php esc_html_e('View Event Bookings','events-manager') ?></a>
@@ -371,7 +371,7 @@ function em_bookings_single(){
 							<tr class="em-booking-admin-event-name">
 								<th><?php esc_html_e('Name','events-manager'); ?></th>
 								<td>
-									<a class="row-title" href="<?php echo $EM_Event->get_bookings_url(); ?>"><?php echo ($EM_Event->event_name); ?></a>
+									<a class="row-title" href="<?php echo $EM_Event->get_bookings_url(); ?>"><?php echo esc_html($EM_Event->event_name); ?></a>
 								</td>
 							</tr>
 							<tr class="em-booking-admin-event-date">

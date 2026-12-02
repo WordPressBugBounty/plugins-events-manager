@@ -959,6 +959,10 @@ function em_add_options() {
 			'dbem_bookings_submit_button_processing' => __('Processing ...', 'events-manager'),
 			'dbem_bookings_checkout' => $already_installed ? 0 : 1, // existing installs keep the inline booking form; new installs get the checkout
 			'dbem_bookings_checkout_card_tickets' => 0,
+			//Conversion Tracking
+			'dbem_conversion_tracking' => $already_installed ? 0 : 1, // existing installs stay as they were; new installs report bookings to the tags their pages already have
+			'dbem_conversion_tracking_destinations' => array(),
+			'dbem_conversion_tracking_free' => 'lead',
 			'dbem_bookings_login_form' => 1, //show login form on booking area
 			'dbem_bookings_form_hide_dynamic' => get_option('dbem_version', false) === false, //show login form on booking area
 			'dbem_bookings_summary' => 1,
@@ -983,6 +987,8 @@ function em_add_options() {
 			'dbem_bookings_timeslots_upcoming_limit' => 3,
 			'dbem_bookings_timeslots_date_format' => '',
 			'dbem_bookings_timeslots_time_format' => '',
+			'dbem_bookings_dates_show_empty' => 1,
+			'dbem_bookings_dates_show_fully_booked' => 1,
 			//Messages
 			'dbem_bookings_form_msg_disabled' => __('Online bookings are not available for this event.','events-manager'),
 			'dbem_bookings_form_msg_closed' => __('Bookings are closed for this event.','events-manager'),

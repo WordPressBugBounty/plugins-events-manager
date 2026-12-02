@@ -394,7 +394,7 @@ class EM_Bookings_Table extends EM\List_Table {
 			$result = $EM_Booking->$action();
 			if( $action === 'delete' && $result ) {
 				// just output an icon with feedback message, no updated row to show
-				echo '<span class="em-icon em-icon-trash em-tooltip" aria-label="'. $EM_Booking->feedback_message .'"></span>';
+				echo '<span class="em-icon em-icon-trash em-tooltip" aria-label="'. esc_attr( $EM_Booking->feedback_message ) .'"></span>';
 			} else {
 				$EM_Bookings_Table = new EM_Bookings_Table();
 			}

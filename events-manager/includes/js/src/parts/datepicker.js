@@ -260,8 +260,16 @@ function em_setup_datepicker( container ){
 					}
 				}];
 			}
-			if( datePickerDiv.attr('data-separator') ) options.locale.rangeSeparator = datePickerDiv.attr('data-separator');
-			if( datePickerDiv.attr('data-format') ) options.altFormat = datePickerDiv.attr('data-format');
+			if( datePickerDiv.attr('data-separator') ){
+				// flatpickr joins the two dates of a range with this string as it is, so a bare word such as "and" gets a space either side
+				let separator = datePickerDiv.attr('data-separator');
+				options.locale.rangeSeparator = /^\s|\s$/.test(separator) ? separator : ' ' + separator + ' ';
+			}
+			if( datePickerDiv.attr('data-format') ){
+				options.altFormat = datePickerDiv.attr('data-format');
+				// the alt format is only shown through an alt input, which is otherwise off while the site's own date picker format is Y-m-d
+				if( options.altFormat !== options.dateFormat ) options.altInput = true;
+			}
 			let FPs = datePickerDiv.find('.em-date-input');
 			//if ( FPs.hasClass(flatpickr-input) ) return; // already initialized
 			if ( FPs[0].tagName.toLowerCase() === 'input' ) {

@@ -129,7 +129,9 @@
 			em_options_radio_binary ( __( 'Choose tickets on the event page?', 'events-manager'), 'dbem_bookings_checkout_card_tickets', __( 'If enabled, the booking card lists the tickets with a total, and the checkout opens with the chosen tickets at the booking details. Events with a date or time to choose first keep the card that asks for it. Applies when booking through the checkout.', 'events-manager') );
 			em_options_radio_binary ( __( 'Display login form?', 'events-manager'), 'dbem_bookings_login_form', __( 'Choose whether or not to display a login form in the booking form area to remind your members to log in before booking.', 'events-manager') );
 			em_options_radio_binary ( __( 'Hide form until tickets selected?', 'events-manager'), 'dbem_bookings_form_hide_dynamic', __( 'If enabled, the entire booking form will show once a space is selected, or if an ticket is already pre-selected with minimum spaces.', 'events-manager') );
-			em_options_select ( __( 'Recurring Events Picker', 'events-manager'), 'dbem_recurrence_picker', ['select' => __('Dropdown Selection', 'events-manager'), 'calendar' => __('Calendar Selection', 'events-manager')], __( 'Recurring events have a picker in order to load the right booking form, choose your picker style for your booking forms.', 'events-manager') );
+			em_options_select ( __( 'Recurring Events Picker', 'events-manager'), 'dbem_recurrence_picker', ['select' => __('Dropdown Selection', 'events-manager'), 'calendar' => __('Calendar Selection', 'events-manager'), 'dates' => __('Date Strip Selection', 'events-manager')], __( 'Recurring events have a picker in order to load the right booking form, choose your picker style for your booking forms.', 'events-manager'), '', ['dates' => '#dbem_bookings_dates_show_empty_row, #dbem_bookings_dates_show_fully_booked_row'] );
+			em_options_radio_binary ( __( 'Show days without dates?', 'events-manager'), 'dbem_bookings_dates_show_empty', __( 'If enabled, the date strip lists every day and grays out the ones that cannot be booked, otherwise it lists only the dates of the event.', 'events-manager') );
+			em_options_radio_binary ( __( 'Show fully booked dates?', 'events-manager'), 'dbem_bookings_dates_show_fully_booked', __( 'If enabled, fully booked dates are marked as sold out in the date strip, otherwise they are treated as days that cannot be booked.', 'events-manager') );
 			em_options_input_text ( __( 'Submit button text', 'events-manager'), 'dbem_bookings_submit_button', sprintf(__( 'The text used by the submit button. To use an image instead, enter the full url starting with %s or %s.', 'events-manager'), '<code>http://</code>','<code>https://</code>') ). ' ' . __( 'This button text would be shown for a free booking', 'events-manager');
 			em_options_input_text ( __( 'Submit button text (payment)', 'events-manager'), 'dbem_bookings_submit_button_paid', sprintf(__( 'The text shown when a booking is not free, %s will be replaced by the total amount due.', 'events-manager'), '<code>%s</code>'). ' <strong>' . __( 'This text will be shown only if the default (free) button is not an image.', 'events-manager') . '</strong>' );
 			em_options_input_text ( __( 'Submit button text (processing)', 'events-manager'), 'dbem_bookings_submit_button_processing', sprintf(__( 'The text shown when a booking is being submitted, %s will be replaced by the total amount due.', 'events-manager'), '<code>%s</code>'). ' <strong>' . __( 'This text will be shown only if the default (free) button is not an image.', 'events-manager') . '</strong>' );
@@ -247,6 +249,28 @@
 		</div> <!-- . inside -->
 	</div> <!-- .postbox -->
 	
+	<div  class="postbox " id="em-opt-conversion-tracking" >
+	<div class="handlediv" title="<?php __('Click to toggle', 'events-manager'); ?>"><br /></div><h3><span><?php esc_html_e('Conversion Tracking','events-manager'); ?> </span></h3>
+	<div class="inside">
+		<table class='form-table'>
+			<tr><td colspan='2'>
+				<p><?php esc_html_e('Report bookings to your analytics and advertising tools as ecommerce events: viewing an event that can be booked, starting a booking, choosing a payment method, and a purchase once a booking is placed, or a lead for a free booking. A booking paid on the payment provider\'s own page is reported once its payment arrives.','events-manager'); ?></p>
+			</td></tr>
+			<?php
+			em_options_radio_binary ( __( 'Track bookings as conversions?', 'events-manager'), 'dbem_conversion_tracking', __( 'If enabled, these events are pushed to the page\'s dataLayer for Google Tag Manager, and sent to each destination turned on below.', 'events-manager'), '', '.em-conversion-tracking-options' );
+			?>
+			<tbody class="em-conversion-tracking-options">
+			<?php
+			em_options_select ( __( 'Report free bookings as', 'events-manager'), 'dbem_conversion_tracking_free', array( 'lead' => __( 'A lead', 'events-manager' ), 'purchase' => __( 'A purchase of zero', 'events-manager' ) ), __( 'Paid bookings are always reported as a purchase of the booking total, including bookings paid by deposit.', 'events-manager'), 'lead' );
+			\EM\Conversion_Tracking::output_settings();
+			do_action('em_options_page_conversion_tracking_bottom');
+			?>
+			</tbody>
+			<?php echo $save_button; ?>
+		</table>
+	</div> <!-- . inside -->
+	</div> <!-- .postbox -->
+
 	<div  class="postbox " id="em-opt-no-user-bookings" >
 	<div class="handlediv" title="<?php __('Click to toggle', 'events-manager'); ?>"><br /></div><h3><span><?php _e('No-User Booking Mode','events-manager'); ?> </span></h3>
 	<div class="inside">

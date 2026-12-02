@@ -58,7 +58,7 @@ class Event_Schema {
 			if ( $EM_Event->is_recurring( true ) ) {
 				$graph = static::get_series_graph( $EM_Event );
 			} else {
-				foreach ( static::get_dated_events( $EM_Event ) as $Dated_Event ) {
+				foreach ( static::get_dated_events( $EM_Event, static::get_occurrences_limit( $EM_Event ) ) as $Dated_Event ) {
 					$graph[] = static::get_event( $Dated_Event );
 				}
 			}
@@ -120,7 +120,7 @@ class Event_Schema {
 		$occurrences = array();
 		$limit       = static::get_occurrences_limit( $EM_Event );
 		foreach ( static::get_occurrences( $EM_Event ) as $occurrence ) {
-			foreach ( static::get_dated_events( $occurrence ) as $Dated_Event ) {
+			foreach ( static::get_dated_events( $occurrence, max( 1, $limit - count( $occurrences ) ) ) as $Dated_Event ) {
 				if ( count( $occurrences ) >= $limit ) {
 					break 2;
 				}
@@ -177,20 +177,37 @@ class Event_Schema {
 	/**
 	 * Google asks for a separate Event per performance, so a date split into timeslots is described once per timeslot rather than as one event spanning them all.
 	 *
+	 * With a limit, only that many upcoming timeslots are described: each one is a node with its own offers and the queries their availability costs, and a diary of appointments has thousands, which made one page view run some 100,000 queries.
+	 *
 	 * @param EM_Event $EM_Event a single event, recurrence or repeated event
+	 * @param int $limit the most timeslots to describe, past ones left out, or 0 for every timeslot
 	 * @return EM_Event[] The event itself, or one event per timeslot when it has more than one, cancelled timeslots included.
 	 */
-	public static function get_dated_events( $EM_Event ) {
+	public static function get_dated_events( $EM_Event, $limit = 0 ) {
 		if ( $EM_Event->is_timeslot() || ! $EM_Event->get_option( 'dbem_event_timeranges_enabled' ) ) {
 			return array( $EM_Event );
 		}
 		$events = array();
+		$slots  = 0;
 		foreach ( $EM_Event->get_timeranges()->get_timeslots() as $Timeslot ) {
-			if ( $Timeslot->timeslot_id ) {
-				$events[] = em_get_event( $EM_Event->event_id . ':' . $Timeslot->timeslot_id );
+			if ( ! $Timeslot->timeslot_id ) {
+				continue;
 			}
+			$slots++;
+			if ( $limit && count( $events ) >= $limit ) {
+				if ( $slots > 1 ) {
+					break;
+				}
+				continue;
+			}
+			// Judged on the slot's own row, since loading a dated event for each slot that has passed cost a long-running diary hundreds of queries.
+			if ( $limit && $Timeslot->end->getTimestamp() < time() ) {
+				continue;
+			}
+			$events[] = em_get_event( $EM_Event->event_id . ':' . $Timeslot->timeslot_id );
 		}
-		return count( $events ) > 1 ? $events : array( $EM_Event );
+		// A date whose timeslots have all passed is described once, as itself.
+		return $slots > 1 && $events ? $events : array( $EM_Event );
 	}
 
 	/**

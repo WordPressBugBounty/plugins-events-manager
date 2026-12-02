@@ -1,7 +1,7 @@
 <?php
 /*
 Plugin Name: Events Manager
-Version: 7.7.1
+Version: 7.8
 Plugin URI: https://wp-events-plugin.com
 Description: Event registration and booking management for WordPress. Recurring events, locations, webinars, google maps, rss, ical, booking registration and more!
 Author: Pixelite
@@ -30,7 +30,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 // Setting constants
 use EM\Archetypes;
 
-define('EM_VERSION', '7.7.1'); //self expanatory, although version currently may not correspond directly with published version number. until 6.0 we're stuck updating 5.999.x
+define('EM_VERSION', '7.8'); //self expanatory, although version currently may not correspond directly with published version number. until 6.0 we're stuck updating 5.999.x
 define('EM_PRO_MIN_VERSION', '3.9'); //self expanatory
 define('EM_PRO_MIN_VERSION_CRITICAL', '3.6.0.2'); //self expanatory
 define('EM_FILE', __FILE__); //an absolute path to this directory
@@ -168,6 +168,7 @@ include( EM_DIR . '/classes/em-bookings.php' );
 include( EM_DIR . '/classes/em-booking-intents.php' );
 include( EM_DIR . '/classes/checkout/checkout.php' );
 include( EM_DIR . '/classes/checkout/booking-checkout.php' );
+include( EM_DIR . '/classes/em-conversion-tracking.php' );
 include( EM_DIR . '/classes/em-withdrawal.php' );
 include( EM_DIR . '/classes/em-bookings-table.php' );
 include( EM_DIR . '/classes/em-list-table-events-bookings.php' );
@@ -179,6 +180,7 @@ include( EM_DIR . '/classes/timeslots/timeranges.php' );
 include( EM_DIR . '/classes/timeslots/event-timeranges.php' );
 include( EM_DIR . '/classes/recurrences/recurrence-set.php' );
 include( EM_DIR . '/classes/recurrences/recurrence-sets.php' );
+include( EM_DIR . '/classes/recurrences/recurrence-dates.php' );
 include( EM_DIR . '/classes/em-event.php' );
 include( EM_DIR . '/classes/event-locations/em-event-locations.php' );
 include( EM_DIR . '/classes/em-event-post.php' );

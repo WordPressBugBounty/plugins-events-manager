@@ -324,6 +324,7 @@ class EM_Tickets_Bookings extends EM_Object implements Iterator, Countable, Arra
 			foreach( $_REQUEST['em_tickets'] as $ticket_id => $values){
 				//make sure ticket exists
 				$ticket_id = absint($ticket_id);
+				if( !$ticket_id ) continue;
 				if( !empty($values['spaces']) || $this->booking_id ){ // if spaces booked for first time, editing and spaces are 0 (in case we need to delete anything)
 					// get an EM_Ticket_Bookings object, which will be added if non-existent, $EM_Ticket_Bookings is therefore passed by reference.
 					$EM_Ticket_Bookings = $this->get_ticket_bookings($ticket_id);

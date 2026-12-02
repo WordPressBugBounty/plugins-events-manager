@@ -1176,7 +1176,7 @@ namespace EM {
 			// ajax status icons
 			if( !empty( $item->feedback_message) ){
 				$css_icon = empty( $item->errors ) ? 'updated' : 'cross-circle';
-				$content = '<span href="#" class="em-icon em-icon-'.$css_icon.' em-tooltip" aria-label="'. $item->feedback_message .'"></span> ';
+				$content = '<span href="#" class="em-icon em-icon-'.$css_icon.' em-tooltip" aria-label="'. esc_attr( $item->feedback_message ) .'"></span> ';
 			}
 			return $content;
 		}

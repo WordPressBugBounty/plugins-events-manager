@@ -300,6 +300,7 @@ class EM_Location extends EM_Object {
 	    global $allowedtags;
 		do_action('em_location_get_post_pre', $this);
 		$this->location_name = ( !empty($_POST['location_name']) ) ? sanitize_post_field('post_title', $_POST['location_name'], $this->post_id, 'db'):'';
+		if( !current_user_can('unfiltered_html') ) $this->location_name = wp_filter_kses( $this->location_name );
 		$this->post_content = ( !empty($_POST['content']) ) ? wp_kses( wp_unslash($_POST['content']), $allowedtags):'';
 		$this->get_post_meta(false);
 		//anonymous submissions and guest basic info
@@ -708,6 +709,7 @@ class EM_Location extends EM_Object {
 			}
 			$viewable = $this->is_publicly_viewable() || current_user_can('read_post', $this->post_id);
 			if ( !empty($switch_back) ) restore_current_blog();
+			$viewable = $viewable && !$this->password_required();
 		}
 		return apply_filters('em_location_is_viewable', $viewable, $this);
 	}
@@ -1063,24 +1065,24 @@ class EM_Location extends EM_Object {
 				case '#_NAME': //Depricated
 				case '#_LOCATION': //Depricated
 				case '#_LOCATIONNAME':
-					$replace = $this->location_name;
+					$replace = static::is_trusted_author( $this->location_owner, $this->owner_anonymous ) ? $this->location_name : static::esc_placeholder_text( $this->location_name, $target );
 					break;
 				case '#_ADDRESS': //Depricated
 				case '#_LOCATIONADDRESS': 
-					$replace = $this->location_address;
+					$replace = static::esc_placeholder_text( $this->location_address, $target );
 					break;
 				case '#_TOWN': //Depricated
 				case '#_LOCATIONTOWN':
-					$replace = $this->location_town;
+					$replace = static::esc_placeholder_text( $this->location_town, $target );
 					break;
 				case '#_LOCATIONSTATE':
-					$replace = $this->location_state;
+					$replace = static::esc_placeholder_text( $this->location_state, $target );
 					break;
 				case '#_LOCATIONPOSTCODE':
-					$replace = $this->location_postcode;
+					$replace = static::esc_placeholder_text( $this->location_postcode, $target );
 					break;
 				case '#_LOCATIONREGION':
-					$replace = $this->location_region;
+					$replace = static::esc_placeholder_text( $this->location_region, $target );
 					break;
 				case '#_LOCATIONCOUNTRY':
 					$replace = $this->get_country();
@@ -1088,7 +1090,7 @@ class EM_Location extends EM_Object {
 				case '#_LOCATIONFULLLINE':
 				case '#_LOCATIONFULLBR':
 					$glue = $result == '#_LOCATIONFULLLINE' ? ', ':'<br>';
-					$replace = $this->get_full_address($glue);
+					$replace = str_replace( "\x1F", $glue, static::esc_placeholder_text( $this->get_full_address("\x1F"), $target ) );
 					break;
 				case '#_MAP': //Deprecated (but will remain)
 				case '#_LOCATIONMAP':

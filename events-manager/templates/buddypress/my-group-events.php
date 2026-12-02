@@ -72,7 +72,7 @@
 						*/ ?>
 						<td>
 							<strong>
-								<a class="row-title" href="<?php echo $EM_Event->get_edit_url(); ?>"><?php echo ($EM_Event->event_name); ?></a>
+								<a class="row-title" href="<?php echo $EM_Event->get_edit_url(); ?>"><?php echo esc_html($EM_Event->event_name); ?></a>
 							</strong>
 							<?php 
 								if( $EM_Event->can_manage('manage_bookings','manage_others_bookings') && $EM_Event->get_option('dbem_rsvp_enabled') == 1 && $EM_Event->event_rsvp == 1 ){

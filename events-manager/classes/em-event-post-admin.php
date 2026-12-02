@@ -437,6 +437,8 @@ class EM_Event_Recurring_Post_Admin{
 		//Save/Edit actions
 		add_action('save_post',array('EM_Event_Recurring_Post_Admin','save_post'),10000,1); //late priority for checking non-EM meta data added later
 		add_action('before_delete_post',array('EM_Event_Recurring_Post_Admin','before_delete_post'),10,1);
+		add_filter('pre_delete_post',array('EM_Event_Recurring_Post_Admin','pre_delete_post'),10,2);
+		add_filter('pre_trash_post',array('EM_Event_Recurring_Post_Admin','pre_delete_post'),10,2);
 		add_action('trashed_post',array('EM_Event_Recurring_Post_Admin','trashed_post'),10,1);
 		add_action('untrash_post',array('EM_Event_Recurring_Post_Admin','untrash_post'),10,1);
 		add_action('untrashed_post',array('EM_Event_Recurring_Post_Admin','untrashed_post'),10,1);
@@ -461,6 +463,42 @@ class EM_Event_Recurring_Post_Admin{
 		if( !empty($EM_SAVING_EVENT) ) return; //never proceed with this if using EM_Event::save(); which only gets executed outside wp admin
 	}
 
+	/**
+	 * Refuses to delete or trash a repeating event for someone who cannot delete every one of its recurrences, since removing the repeating event takes the recurrence set and ticket prices its remaining recurrences rely on, leaving them published and bookable for nothing.
+	 * @param mixed $check
+	 * @param WP_Post $post
+	 * @return mixed
+	 */
+	public static function pre_delete_post( $check, $post ){
+		if( $check === null && !empty($post->post_type) && Archetypes::is_repeating( $post->post_type ) ){
+			$EM_Event = em_get_event( $post->ID, 'post_id' );
+			if( !empty($EM_Event->event_id) ){
+				foreach( self::get_recurrences( $EM_Event ) as $event ){
+					if( !$event->can_manage('delete_events', 'delete_others_events') ){
+						$EM_Event->add_error( __('This repeating event has dates belonging to other users, so it can only be deleted by someone who can delete their events.', 'events-manager') );
+						return false;
+					}
+				}
+			}
+		}
+		return $check;
+	}
+
+	/**
+	 * Every recurrence of a repeating event, whoever owns it, which EM_Events::get() would limit to the current user's own events for anyone without edit_others_events.
+	 * @param EM_Event $EM_Event
+	 * @return EM_Event[]
+	 */
+	public static function get_recurrences( $EM_Event ){
+		global $wpdb;
+		$sql = $wpdb->prepare( "SELECT event_id FROM ".EM_EVENTS_TABLE." WHERE event_id != %d AND recurrence_set_id IN (SELECT recurrence_set_id FROM ".EM_EVENT_RECURRENCES_TABLE." WHERE event_id=%d)", $EM_Event->event_id, $EM_Event->event_id );
+		$events = array();
+		foreach( $wpdb->get_col( $sql ) as $event_id ){
+			$events[] = em_get_event( $event_id );
+		}
+		return $events;
+	}
+
 	public static function before_delete_post($post_id){
 		$post_type = get_post_type($post_id);
 		if( Archetypes::is_repeating( $post_type ) ){
@@ -469,7 +507,7 @@ class EM_Event_Recurring_Post_Admin{
 			//now delete recurrences
 			//only delete other events if this isn't a draft-never-published event
 			if( !empty($EM_Event->event_id) ){
-    			$events_array = EM_Events::get( array('recurring_event'=>$EM_Event->event_id, 'scope'=>'all', 'status'=>'everything' ) );
+    			$events_array = self::get_recurrences( $EM_Event );
     			foreach($events_array as $event){
     				/* @var $event EM_Event */
     				if($EM_Event->event_id == $event->get_recurrence_set()->event_id ){
@@ -492,7 +530,7 @@ class EM_Event_Recurring_Post_Admin{
 			//only trash other events if this isn't a draft-never-published event
 			if( !empty($EM_Event->event_id) ){
     			//now trash recurrences
-    			$events_array = EM_Events::get( array('recurring_event'=>$EM_Event->event_id, 'scope'=>'all', 'status'=>'everything' ) );
+    			$events_array = self::get_recurrences( $EM_Event );
     			foreach($events_array as $event){
     				/* @var $event EM_Event */
     				if( $EM_Event->event_id == $event->get_recurrence_set()->event_id ){ //double check the event is a recurrence of this event
@@ -511,7 +549,7 @@ class EM_Event_Recurring_Post_Admin{
 			$EM_Event = em_get_event($post_id,'post_id');
 			//only untrash other events if this isn't a draft-never-published event, because if so it never had other events to untrash
 			if( !empty($EM_Event->event_id) ){
-    			$events_array = EM_Events::get( array('recurring_event'=>$EM_Event->event_id, 'scope'=>'all', 'status'=>'everything' ) );
+    			$events_array = self::get_recurrences( $EM_Event );
     			foreach($events_array as $event){
     				/* @var $event EM_Event */
     				if( $EM_Event->event_id == $event->get_recurrence_set()->event_id && $event->post_id ){

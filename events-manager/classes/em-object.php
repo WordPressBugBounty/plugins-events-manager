@@ -156,8 +156,8 @@ class EM_Object {
 			}
 			if ( !empty($array['timezone_scope']) ) {
 				// check we have a timezone-ish format, or just a boolean value
-				if ( !preg_match('/^(([A-Za-z0-9-_]+\/[A-Za-z0-9-_]+)|([A-Za-z]{1,4})|(UTC|GMT)(\+|-)[0-9]{1,2}([\.:][0-9]{2})?)$/', $array['timezone_scope']) ) {
-					$array = (bool) $array['timezone_scope'];
+				if ( !preg_match('/^(([A-Za-z0-9-_+]+(\/[A-Za-z0-9-_+]+)+)|([A-Za-z]{1,4})|(UTC|GMT)(\+|-)[0-9]{1,2}([\.:][0-9]{2})?)$/', $array['timezone_scope']) ) {
+					$array['timezone_scope'] = (bool) $array['timezone_scope'];
 				}
 			}
 			// Language
@@ -311,6 +311,8 @@ class EM_Object {
 				//if joining by event or location, we may mistakenly omit any results without a complementing event or location, we need to account for that here
 				//other parts of the condition can negate whether or not eventful locations or events with/without locations should be included
 				$conditions[$condition_status] = "(`{$status_type}` >= 0 )"; //shows pending & published if not defined
+				// true is published, as the owner checks in get_default_search() treat it, otherwise it loosely equals 'pending' below
+				if( $status_arg === true ) $status_arg = 1;
 				if( is_numeric($status_arg) ){
 					$conditions[$condition_status] = "(`{$status_type}`={$status_arg})"; //pending or published
 				}elseif( $status_arg == 'pending' ){
@@ -1425,6 +1427,29 @@ class EM_Object {
 		if( EM_MS_GLOBAL ){
 			restore_current_blog();
 		}
+	}
+	
+	/**
+	 * Escapes submitter-written text such as a name, address or phone number before it replaces a placeholder, so it stays text even inside an HTML attribute of the format, and later output passes (location, category, tag) can't read it as placeholders or conditionals.
+	 * @param string $text
+	 * @param string $target
+	 * @return string
+	 */
+	public static function esc_placeholder_text( $text, $target = 'html' ){
+		if( !is_scalar($text) ) return '';
+		if( in_array( $target, array('raw', 'ical', 'email'), true ) ) return (string) $text;
+		return str_replace( array('#_', '#@', '{', '}'), array('&#35;_', '&#35;@', '&#123;', '&#125;'), esc_html( (string) $text ) );
+	}
+	
+	/**
+	 * Whether a user may keep raw markup and placeholders in a name they wrote. Guest submissions never qualify, whichever account they are filed under.
+	 * @param int $user_id
+	 * @param bool $anonymous
+	 * @return bool
+	 */
+	public static function is_trusted_author( $user_id, $anonymous = false ){
+		$trusted = empty($anonymous) && !empty($user_id) && user_can( $user_id, 'unfiltered_html' );
+		return apply_filters('em_object_is_trusted_author', $trusted, $user_id, $anonymous);
 	}
 	
 	/**

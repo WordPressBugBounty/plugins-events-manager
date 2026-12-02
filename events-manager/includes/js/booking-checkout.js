@@ -610,7 +610,7 @@ var em_booking_checkout_init_submit = function( checkout, booking_form ){
 
 	// a booking hides the whole form when it has no summary heading, but here the form holds the summary rail, which shows the booking made
 	booking_form.addEventListener('em_booking_form_hide_success', function(){
-		booking_form.classList.remove('hidden');
+		em_booking_form_set_hidden( booking_form, false );
 	});
 
 	let show_confirmation = function( data, response ){

@@ -4,8 +4,18 @@ use EM\Archetypes;
 use EM\Archetypes_Admin;
 use EM\Exception;
 
+// PHP drops every field past max_input_vars and the full settings form sends over 1000 with Pro active, so on low limits each tab loads and saves on its own
+if( !defined('EM_SETTINGS_TABS') && (int) ini_get('max_input_vars') > 0 && (int) ini_get('max_input_vars') < 2000 ) define('EM_SETTINGS_TABS', true);
+
 function em_options_save(){
 	global $EM_Notices; /* @var EM_Notices $EM_Notices */
+	// a form with more fields than max_input_vars arrives truncated, losing em-submitted and the nonce from the end of the form, so nothing saves and the admin is otherwise told nothing
+	if( current_user_can('manage_options') && !empty($_POST) && empty($_POST['em-submitted']) && !empty($_REQUEST['page']) && $_REQUEST['page'] === 'events-manager-options' ){
+		$max_input_vars = (int) ini_get('max_input_vars');
+		if( $max_input_vars > 0 && count( $_POST, COUNT_RECURSIVE ) >= $max_input_vars ){
+			$EM_Notices->add_error( sprintf( esc_html__('Your settings were not saved. The settings form sends more fields than your server accepts, so PHP cut the request short. Ask your host to raise the PHP setting %1$s from %2$d to 3000 or more.', 'events-manager'), '<code>max_input_vars</code>', $max_input_vars ) );
+		}
+	}
 	/*
 	 * Here's the idea, we have an array of all options that need super admin approval if in multi-site mode
 	 * since options are only updated here, its one place fit all
@@ -16,9 +26,11 @@ function em_options_save(){
 
 		// only run this if saving main CPT options
 		if ( defined('EM_SETTINGS_ARCHETYPES_MERGED') && EM_SETTINGS_ARCHETYPES_MERGED || Archetypes::get_current() === Archetypes::$event['cpt'] ) {
-			// fix some known empty issues, such as phone multiselectors
-			if ( !isset($_POST['dbem_phone_countries_include']) ) $_POST['dbem_phone_countries_include'] = [];
-			if ( !isset($_POST['dbem_phone_countries_exclude']) ) $_POST['dbem_phone_countries_exclude'] = [];
+			// fix some known empty issues, such as phone multiselectors, but only when the general tab holding them was submitted
+			if ( !defined('EM_SETTINGS_TABS') || !EM_SETTINGS_TABS || empty($_REQUEST['em_tab']) || $_REQUEST['em_tab'] === 'general' ) {
+				if ( !isset($_POST['dbem_phone_countries_include']) ) $_POST['dbem_phone_countries_include'] = [];
+				if ( !isset($_POST['dbem_phone_countries_exclude']) ) $_POST['dbem_phone_countries_exclude'] = [];
+			}
 
 			foreach ($_POST as $postKey => $postValue){
 				if( $postKey != 'dbem_data' && substr($postKey, 0, 5) == 'dbem_' ){
@@ -558,7 +570,7 @@ function em_admin_options_page() {
 	$bookings_placeholder_tip = " ". sprintf(__('This accepts %s, %s and %s placeholders.','events-manager'), $bookings_placeholders, $events_placeholders, $locations_placeholders);
 	
 	global $save_button;
-	$save_button = '<tr><th>&nbsp;</th><td><p class="submit" style="margin:0px; padding:0px; text-align:right;"><input type="submit" class="button-primary" name="Submit" value="'. __( 'Save Changes', 'events-manager') .' ('. __('All','events-manager') .')" /></p></td></tr>';
+	$save_button = '<tr><th>&nbsp;</th><td><p class="submit" style="margin:0px; padding:0px; text-align:right;"><input type="submit" class="button-primary" name="Submit" value="'. __( 'Save Changes', 'events-manager') .( defined('EM_SETTINGS_TABS') && EM_SETTINGS_TABS ? '' : ' ('. __('All','events-manager') .')' ).'" /></p></td></tr>';
 	
 	do_action('em_options_page_header');
 	
@@ -569,8 +581,10 @@ function em_admin_options_page() {
 	    $formats_tab_link = esc_url(add_query_arg( array('em_tab'=>'formats')));
 	    $bookings_tab_link = esc_url(add_query_arg( array('em_tab'=>'bookings')));
 	    $emails_tab_link = esc_url(add_query_arg( array('em_tab'=>'emails')));
+	    $active_tab = !empty($_GET['em_tab']) ? sanitize_key($_GET['em_tab']) : 'general';
 	}else{
 	    $general_tab_link = $pages_tab_link = $formats_tab_link = $bookings_tab_link = $emails_tab_link = '';
+	    $active_tab = 'general';
 	}
 	$current_archetype = ($_REQUEST['post_type'] ?? '') === Archetypes::$event['cpt'] ? 'all' : Archetypes::get_current();
 	?>
@@ -602,13 +616,13 @@ function em_admin_options_page() {
 		</ul>
 		<?php endif; ?>
 		<h2 class="nav-tab-wrapper">
-			<a href="<?php echo $general_tab_link; ?>#general" id="em-menu-general" class="nav-tab nav-tab-active"><?php _e('General','events-manager'); ?></a>
-			<a href="<?php echo $pages_tab_link; ?>#pages" id="em-menu-pages" class="nav-tab"><?php _e('Pages','events-manager'); ?></a>
-			<a href="<?php echo $formats_tab_link; ?>#formats" id="em-menu-formats" class="nav-tab"><?php _e('Formatting','events-manager'); ?></a>
+			<a href="<?php echo $general_tab_link; ?>#general" id="em-menu-general" class="nav-tab <?php if( $active_tab === 'general' ) echo 'nav-tab-active'; ?>"><?php _e('General','events-manager'); ?></a>
+			<a href="<?php echo $pages_tab_link; ?>#pages" id="em-menu-pages" class="nav-tab <?php if( $active_tab === 'pages' ) echo 'nav-tab-active'; ?>"><?php _e('Pages','events-manager'); ?></a>
+			<a href="<?php echo $formats_tab_link; ?>#formats" id="em-menu-formats" class="nav-tab <?php if( $active_tab === 'formats' ) echo 'nav-tab-active'; ?>"><?php _e('Formatting','events-manager'); ?></a>
 			<?php if( get_option('dbem_rsvp_enabled') ): ?>
-			<a href="<?php echo $bookings_tab_link; ?>#bookings" id="em-menu-bookings" class="nav-tab"><?php _e('Bookings','events-manager'); ?></a>
+			<a href="<?php echo $bookings_tab_link; ?>#bookings" id="em-menu-bookings" class="nav-tab <?php if( $active_tab === 'bookings' ) echo 'nav-tab-active'; ?>"><?php _e('Bookings','events-manager'); ?></a>
 			<?php endif; ?>
-			<a href="<?php echo $emails_tab_link; ?>#emails" id="em-menu-emails" class="nav-tab"><?php _e('Emails','events-manager'); ?></a>
+			<a href="<?php echo $emails_tab_link; ?>#emails" id="em-menu-emails" class="nav-tab <?php if( $active_tab === 'emails' ) echo 'nav-tab-active'; ?>"><?php _e('Emails','events-manager'); ?></a>
 			<?php
 			$custom_tabs = apply_filters('em_options_page_tabs', array());
 			foreach( $custom_tabs as $tab_key => $tab_name ){

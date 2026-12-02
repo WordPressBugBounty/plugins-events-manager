@@ -295,4 +295,129 @@
 			}
 		}
 	}
+
+	// an iconified select, shown as an icon and the value chosen until clicked, at the height of the select it becomes so nothing around it moves
+	&.em-selectize.iconified {
+		&.selectize-control {
+			margin-bottom: 0 !important;
+		}
+
+		&:not(.iconified-open) {
+			display: none !important;
+		}
+
+		.selectize-input {
+			display: flex !important;
+			align-items: center;
+			box-sizing: border-box !important;
+			height: 38px !important;
+			min-height: 38px !important;
+			padding-top: 0 !important;
+			padding-bottom: 0 !important;
+			font-size: var(--em-iconified-font-size, 14px) !important;
+
+			.item {
+				display: none !important;
+			}
+
+			input {
+				flex: 1 1 auto !important;
+				width: 100% !important;
+				min-width: 0 !important;
+				font-size: inherit !important;
+				line-height: 20px !important;
+				opacity: 1 !important;
+				position: static !important;
+
+				// iOS zooms the page into a field with smaller text when it takes the focus
+				@media (pointer: coarse) {
+					font-size: 16px !important;
+				}
+			}
+		}
+
+		.selectize-dropdown {
+			font-size: var(--em-iconified-font-size, 14px) !important;
+
+			.option,
+			.optgroup-header {
+				font-size: inherit !important;
+			}
+		}
+	}
+}
+
+button.em-selectize-iconified {
+	display: inline-flex !important;
+	align-self: flex-start;
+	align-items: center;
+	gap: 6px;
+	max-width: 100%;
+	min-height: 38px;
+	margin: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	background: none !important;
+	box-shadow: none !important;
+	color: var(--text-color-softer, #707070) !important;
+	font: inherit;
+	font-size: var(--em-iconified-font-size, 14px) !important;
+	font-weight: normal !important;
+	line-height: 1.4 !important;
+	letter-spacing: normal !important;
+	text-align: start;
+	text-transform: none !important;
+	cursor: pointer;
+
+	&[hidden] {
+		display: none !important;
+	}
+
+	.em-icon {
+		flex: none;
+		width: 16px;
+		height: 16px;
+		margin: 0 !important;
+		background-size: contain;
+		opacity: 0.8;
+	}
+
+	.em-selectize-iconified-text {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	&::after {
+		content: '';
+		flex: none;
+		width: 10px;
+		height: 10px;
+		background: var(--icon-chevron-down) center / contain no-repeat;
+		opacity: 0.7;
+	}
+
+	&:hover .em-selectize-iconified-text {
+		color: var(--text-color-normal, #222);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	&:focus:not(:focus-visible) {
+		outline: none;
+	}
+}
+
+// read out with the button that shows the select instead
+.em-selectize-iconified-label {
+	position: absolute !important;
+	width: 1px !important;
+	height: 1px !important;
+	margin: -1px !important;
+	padding: 0 !important;
+	overflow: hidden !important;
+	clip-path: inset(50%) !important;
+	white-space: nowrap !important;
+	border: 0 !important;
 }

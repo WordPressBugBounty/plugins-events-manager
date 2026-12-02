@@ -304,9 +304,10 @@ class Archetypes {
 		$event_page_ids = [
 			static::$event['cpt'] => get_option( $option ),
 		];
+		$options = static::get_options();
 		foreach ( static::$types as $type => $archetype ) {
-			if ( !empty( static::$options[$type][$option] ) ) {
-				$event_page_ids[ $type ] = static::$options[$type][$option];
+			if ( !empty( $options[$type][$option] ) ) {
+				$event_page_ids[ $type ] = $options[$type][$option];
 			}
 		}
 		return $event_page_ids;

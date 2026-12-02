@@ -126,7 +126,7 @@ function em_bp_events_format_activity_action_events( $action, $activity ) {
 function bp_em_record_activity_event_save( $result, $EM_Event ){
 	if( $result && $EM_Event->event_status == 1 && $EM_Event->get_previous_status() != 1 ){
 		$user = get_userdata($EM_Event->event_owner);
-		$member_link = bp_core_get_user_domain($user->ID);
+		$member_link = function_exists('bp_members_get_user_url') ? bp_members_get_user_url($user->ID) : bp_core_get_user_domain($user->ID);
 		if( empty($EM_Event->group_id) ){
 			bp_em_record_activity( array(
 				'user_id' => $user->ID,
@@ -166,7 +166,7 @@ function bp_em_record_activity_booking_save( $result, $EM_Booking ){
 		$EM_Booking->last_bp_activity = $action_type;
 		$rejected_statuses = array(0,2,3); //these statuses apply to rejected/cancelled bookings
 		$user = $EM_Booking->get_person();
-		$member_link = bp_core_get_user_domain($user->ID);
+		$member_link = function_exists('bp_members_get_user_url') ? bp_members_get_user_url($user->ID) : bp_core_get_user_domain($user->ID);
 		$user_link = "<a href='".$member_link."/'>".$user->display_name."</a>";
 		$event_link = $EM_Booking->get_event()->output('#_EVENTLINK');
 		$status = $EM_Booking->booking_status;

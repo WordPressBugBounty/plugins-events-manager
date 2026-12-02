@@ -5,7 +5,7 @@ Tags: events, calendar, tickets, bookings, appointments
 Text Domain: events-manager
 Requires at least: 6.1
 Tested up to: 7.1
-Stable tag: 7.7.1
+Stable tag: 7.8
 Requires PHP: 7.4
 License: GPLv2
 
@@ -21,9 +21,10 @@ Events Manager is a full-featured event calendar and booking system for WordPres
 
 = Main Features =
 
+* **NEW** Conversion tracking: report bookings to Google Analytics 4, Google Tag Manager and the Meta Pixel, as well as Plausible, Matomo, Umami and Fathom
 * **NEW** Booking checkout: a booking card on the event page opens a checkout with ticket steppers, an order summary and the confirmation in one place, for single, recurring and timeslot events
 * **NEW** Structured data (schema.org JSON-LD) on every event page, so search engines can read its dates, venue and tickets
-* **NEW** Native widgets and modules for Elementor, Beaver Builder, Divi and WPBakery Page Builder: events list, calendar and locations, plus the bookings cart with Pro
+* **NEW** Native widgets and modules for Elementor, Beaver Builder, Divi, WPBakery Page Builder and Bricks: events list, calendar and locations, plus the bookings cart with Pro
 * **NEW** Migrate from The Events Calendar: events, venues, organizers, categories, tags, tickets and attendees, keeping your existing web addresses
 * **NEW** Import events, locations and organizers from a CSV file
 * **NEW** Hybrid events: sell in-person and online tickets for the same event, with virtual locations and links hidden until shortly before the start
@@ -180,7 +181,7 @@ There are many third-party integrations with Events Manager. These are the ones 
  * [BuddyPress](https://wordpress.org/plugins/buddypress/)
  * [WP FullCalendar](https://wordpress.org/plugins/wp-fullcalendar/)
  * [Thrive Automator](https://wordpress.org/plugins/thrive-automator/)
- * [Elementor](https://wordpress.org/plugins/elementor/), Beaver Builder, Divi and WPBakery Page Builder
+ * [Elementor](https://wordpress.org/plugins/elementor/), Beaver Builder, Divi, WPBakery Page Builder and Bricks
 * Additional Add-Ons
  * [Zoom](https://wordpress.org/plugins/events-manager-zoom/)
  * [WPML Multilingual Sites](https://wordpress.org/plugins/events-manager-wpml/)
@@ -214,6 +215,8 @@ For those upgrading from version 4 to 5, please [read these instructions](http:/
 == External services ==
 
 The Events > Add-ons screen in your dashboard lists the add-ons available for Events Manager and the Pro plans with their current prices, and may show a notice about a current promotion. The pictures on that screen are loaded by your browser from eventsmanagerpro.com. When an administrator opens that screen, the plugin downloads this list from eventsmanagerpro.com (https://eventsmanagerpro.com/api/add-ons/), at most once a day, once more that day if the administrator clicks Refresh, and once more when a promotion shown on the screen has ended. A download that fails is tried again an hour later, or sooner if the administrator clicks Try again. This is a standard WordPress request: it carries your site's address and WordPress version in its user agent, as WordPress adds to the requests it makes, and your server's IP address is visible as with any HTTP request. eventsmanagerpro.com keeps a record of the site address, WordPress version and IP address of each request. Nothing else about your site or its users is sent, and nothing is downloaded anywhere else in the plugin or in the background. eventsmanagerpro.com is run by Pixelite SL, the makers of Events Manager: [terms](https://eventsmanagerpro.com/terms-conditions/), [privacy policy](https://eventsmanagerpro.com/privacy-policy/).
+
+Conversion tracking, in Events > Settings > Bookings, is on for new installs and stays off on sites updating from an earlier version until you turn it on. While it is on, the steps of a booking (viewing an event that can be booked, starting a booking, choosing a payment method, and the purchase, or a lead for a free booking) are reported in the visitor's browser to the analytics and advertising tags your site already has, with the event, ticket and category names, quantities, prices, the booking total, its currency and the booking ID. No names, email addresses or other details of the person booking are included. The tags it reports to are Google Analytics 4, Google Tag Manager, the Meta Pixel, Umami, Plausible, Matomo and Fathom, each with its own switch, and nothing is sent to a service whose tag is not on the page. Events Manager only loads one of these services itself if you enter its details and turn on "Add its tag to the site?" for it. Your visitors' browsers then load its script on every page that does not already have it: the Google tag and your Tag Manager container from googletagmanager.com, the Meta Pixel from connect.facebook.net, Umami's script from cloud.umami.is or the address you enter, Plausible's script from the address you enter (plausible.io unless you host it yourself), Matomo's tracking code from the Matomo address you enter, and Fathom's script from cdn.usefathom.com. That service then receives the booking steps above along with what its script collects itself, such as page views, the visitor's IP address and cookies. Where a consent plugin supports the WP Consent API, the Meta Pixel waits for marketing consent and the others for statistics consent. The Google tag and Tag Manager are provided by Google: [Analytics terms](https://marketingplatform.google.com/about/analytics/terms/us/), [Tag Manager use policy](https://marketingplatform.google.com/about/analytics/tag-manager/use-policy/), [privacy policy](https://policies.google.com/privacy). The Meta Pixel is provided by Meta: [terms](https://www.facebook.com/legal/terms/businesstools), [privacy policy](https://www.facebook.com/privacy/policy/). Umami: [terms](https://umami.is/terms), [privacy policy](https://umami.is/privacy). Plausible: [terms](https://plausible.io/terms), [privacy policy](https://plausible.io/privacy). Matomo: [terms](https://matomo.org/matomo-cloud-terms/), [privacy policy](https://matomo.org/privacy-policy/). Fathom: [terms](https://usefathom.com/terms), [privacy policy](https://usefathom.com/privacy).
 
 == Frequently Asked Questions ==
 
@@ -252,6 +255,42 @@ See our [FAQ](http://wp-events-plugin.com/documentation/faq/) page for help with
 18. Grid view for displaying your upcoming events at a glance
 
 == Changelog ==
+= 7.8 =
+* Added: Conversion tracking reports bookings to Google Analytics 4, Google Tag Manager, the Meta Pixel, Umami, Plausible, Matomo and Fathom, set up in Events > Settings > Bookings
+* Added: Conversion tracking can add each platform's tag to the site, or report to the tags the site already has
+* Added: Conversion tracking is on for new installs and stays off on sites updating until turned on
+* Added: Tags added by conversion tracking wait for the visitor's consent with consent plugins that support the WP Consent API
+* Added: em_conversion_tracking_destinations filter and related hooks for adding or changing conversion tracking platforms
+* Added: Conversion tracking can pass booking steps through the site for the Conversion Tracking add-on to send from the server
+* Added: Conversion Tracking add-on on the Add-ons screen, included with Pro and Pro Plus
+* Added: Date strip picker for recurring events, a side-scrolling row of upcoming dates with the chosen date's times below, as a third Recurring Events Picker option in Events > Settings > Bookings
+* Added: Bricks elements for the events list, calendar, locations and Pro bookings cart
+* Added: em_booking_timezone_label filter to change the timezone shown under a booking form's times
+* Tweaked: Booking form timezone now shows as one line under the times with its offset and the current time there, opening the timezone list when clicked
+* Security: Fixed a stored cross-site scripting vulnerability affecting guest-submitted event titles, reported by Maciej Komorowski via the Security Hunt and Mariusz via Wordfence
+* Security: Fixed a stored cross-site scripting vulnerability affecting contact and location placeholders, reported by Adrien Brunner via Wordfence
+* Security: Fixed a stored cross-site scripting vulnerability affecting tooltips and calendar links in event content, reported by Maciej Komorowski and churchill11 via Wordfence
+* Security: Fixed an information disclosure vulnerability affecting password-protected locations, reported by Priyanshu Kumar Thakur via the Security Hunt
+* Security: Fixed an information disclosure vulnerability affecting pending events and locations, reported by Charles Vosburgh via the Security Hunt
+* Security: Fixed an information disclosure vulnerability affecting private and draft locations in location search lists, reported by Sanjay Babu via the Security Hunt
+* Security: Fixed an information disclosure vulnerability affecting the addresses of password-protected locations, reported by Charles Vosburgh via the Security Hunt
+* Security: Fixed an authorization bypass vulnerability affecting bookings made through the API, reported by Charles Vosburgh via the Security Hunt
+* Security: Fixed an authorization bypass vulnerability affecting the deletion of repeating events, reported by Lavish Gangwar via the Security Hunt
+* Fixed: Booking form staying on screen after a booking when booking form styling is off, leading to duplicate bookings
+* Fixed: Settings not saving on servers with a low PHP max_input_vars, settings now load one tab at a time there and a notice explains any save that is cut short
+* Fixed: Phone country lists being cleared when saving a settings tab other than General in tabbed settings mode
+* Fixed: Fatal error when an API booking sends an empty ticket ID
+* Fixed: Date range in the search form showing without spaces around its separator on the default date picker format
+* Fixed: iCal links for deleted or unpublished events and locations returning the whole events feed, which could run out of memory on large sites
+* Fixed: Event pages loading slowly on events with many timeslots, as structured data described every timeslot instead of the next ten
+* Fixed: Fatal error listing a recurring event's times for visitors who choose a timezone with a three-part name or an offset, such as America/Argentina/Buenos_Aires
+* Fixed: 7.7 upgrade notice staying on screen after the booking checkout is switched on
+* Fixed: Front-end event form saving custom archetype events as regular events
+* Fixed: Fatal error after the response of a front-end event form saved over AJAX
+* Fixed: Custom archetype Events, Edit Events and Edit Bookings pages sometimes showing the page's own content instead of the events or bookings
+* Fixed: Fatal error publishing events on BuddyPress 12 and later, and member profile and My Bookings links missing there
+* Fixed: Recurring event booking picker showing an empty date and the previous booking form after a timezone change that moves the chosen time to another day
+* Fixed: Timeslots with spaces showing as closed, and their date as sold out, when an earlier timeslot on the same date is fully booked
 = 7.7.1 =
 * Added: Option to choose tickets on the event page's booking card before the booking checkout opens
 * Fixed: Booking checkout listing times under the calendar for recurring events with one time per date

@@ -360,7 +360,7 @@ class Service {
 		}
 		// Terms also go on as soon as the event's post exists, because saving a repeating event copies the template's tags to its recurrences before save() returns. They are applied again afterwards since EM's own category save runs after the post insert.
 		$apply_terms = function( $post_id, $post ) use ( $EM_Event, $data, &$apply_terms ) {
-			if ( !in_array( $post->post_type, array( EM_POST_TYPE_EVENT, 'event-recurring' ), true ) ) return;
+			if ( !in_array( $post->post_type, array( EM_POST_TYPE_EVENT, 'event-recurring' ), true ) && !\EM\Archetypes::is_event( $post->post_type ) ) return;
 			remove_action( 'wp_insert_post', $apply_terms, 10 );
 			static::save_event_terms( $EM_Event, $data, $post_id );
 		};
@@ -589,7 +589,10 @@ class Service {
 	protected static function list_location_geo_column( $column, $params, $filter_columns ) {
 		global $wpdb;
 		$params = Utils::normalize_input( $params );
-		$conds = array();
+		$conds = array( 'location_status = 1' );
+		if ( !current_user_can( 'read_private_locations' ) ) {
+			$conds[] = 'location_private = 0';
+		}
 		foreach ( $filter_columns as $filter ) {
 			if ( !empty( $params[ $filter ] ) ) {
 				$conds[] = $wpdb->prepare( "location_{$filter} = %s", sanitize_text_field( $params[ $filter ] ) );
@@ -798,7 +801,7 @@ class Service {
 			return Utils::error( 'em_api_booking_forbidden', __( 'You do not have permission to create bookings through the API.', 'events-manager' ), 403 );
 		}
 		// Booking-manager authority is per event, so resolve the event being booked and check management against it. On create $EM_Booking is unsaved, so its own can_manage() is unconditionally true, and the site-wide manage_bookings capability (held by contributors and authors by default) would otherwise let a caller manage bookings on events they do not own.
-		$target_event_id = $data['event_id'] ?? $data['event'] ?? ( !empty( $EM_Booking->event_id ) ? $EM_Booking->event_id : 0 );
+		$target_event_id = static::booking_event_id( $data, $EM_Booking );
 		$target_event = $target_event_id ? em_get_event( $target_event_id ) : false;
 		if ( $target_event && $target_event->event_id ) {
 			$can_manage_target = $target_event->can_manage( 'manage_bookings', 'manage_others_bookings' );
@@ -810,6 +813,10 @@ class Service {
 		// A booking must not be a backdoor to an event the caller cannot read. The read methods gate on can_read_event(); save_booking did not, so a subscriber could book a password-protected or otherwise unviewable event and read its content from the event embedded in the response. Someone who manages the event's bookings is exempt. Only on create; an existing booking is already gated by can_manage() above.
 		if ( !$id && $target_event && $target_event->event_id && !$can_manage_target && !static::can_read_event( $target_event ) ) {
 			return Utils::error( 'em_api_event_forbidden', __( 'You do not have permission to view this event.', 'events-manager' ), 403 );
+		}
+		// Moving a saved booking to another event needs booking management rights there too, otherwise a booking manager could move one onto an event they cannot read and read it from the response.
+		if ( $id && $target_event && $target_event->event_id && $target_event->event_id != $EM_Booking->event_id && !$can_manage_target ) {
+			return Utils::error( 'em_api_booking_forbidden', __( 'You do not have permission to save this booking.', 'events-manager' ), 403 );
 		}
 		// Let an add-on (Events Manager Pro) reshape the request data — e.g. map a structured booker `person` object onto the booking-form field names. Core books under the authenticated account, so it leaves the request data as-is.
 		$request_data = apply_filters( 'em_api_booking_request_data', static::booking_request_data( $data, $EM_Booking, $can_manage_target ), $data, $EM_Booking, $id );
@@ -1505,15 +1512,39 @@ class Service {
 	 * admin-only fields (booking_tax_rate, person_id, booking_status, manual_booking*,
 	 * payment_*) when the caller is not a booking manager.
 	 */
+	/**
+	 * The event a booking request is for, read in one place so the event checked for access is the event booked. A top-level event_id or event wins; otherwise one inside a booking-form group is used, then the booking's own event.
+	 * @param array $data
+	 * @param \EM_Booking $EM_Booking
+	 * @return int|string
+	 */
+	protected static function booking_event_id( $data, $EM_Booking ) {
+		$event_id = $data['event_id'] ?? $data['event'] ?? null;
+		if ( $event_id === null ) {
+			foreach ( static::BOOKING_FIELD_GROUPS as $key ) {
+				if ( isset( $data[ $key ] ) && is_array( $data[ $key ] ) && isset( $data[ $key ]['event_id'] ) ) {
+					$event_id = $data[ $key ]['event_id'];
+					break;
+				}
+			}
+		}
+		if ( $event_id === null ) {
+			$event_id = !empty( $EM_Booking->event_id ) ? $EM_Booking->event_id : 0;
+		}
+		return $event_id;
+	}
+
 	protected static function booking_request_data( $data, $EM_Booking, $can_manage_target = false ) {
 		$request = $data;
-		$request['event_id'] = $data['event_id'] ?? $data['event'] ?? $EM_Booking->event_id ?? null;
+		$event_id = static::booking_event_id( $data, $EM_Booking );
 		// Flatten booking-form sub-objects so EM_Form / Pro forms read them from $_REQUEST.
 		foreach ( static::BOOKING_FIELD_GROUPS as $key ) {
 			if ( !empty( $data[ $key ] ) && is_array( $data[ $key ] ) ) {
 				$request = array_merge( $request, $data[ $key ] );
 			}
 		}
+		// Set after flattening, since a group's own event_id would otherwise replace the event save_booking() checked.
+		$request['event_id'] = $event_id ? $event_id : null;
 		// Liberal input: agents sometimes prefix booking-form fields. EM core reads them by
 		// bare fieldid, so strip a `booking_form_field_` prefix before they reach $_REQUEST.
 		foreach ( $request as $key => $value ) {

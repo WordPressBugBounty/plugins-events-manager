@@ -50,6 +50,17 @@
 			"included_in": [ "pro-plus" ],
 			"from": 49,
 			"buy": "https://eventsmanagerpro.com/add-ons/checkout/?addon=zoom-pro"
+		},
+		{
+			"key": "conversion-tracking",
+			"slug": "events-manager-conversion-tracking",
+			"name": "Events Manager Conversion Tracking",
+			"short": "Conversion Tracking",
+			"summary": "Bookings reach GA4, Meta, Umami, Plausible and Matomo through your own site, so ad blockers and payments on other sites don't hide them.",
+			"url": "https://wp-events-plugin.com/features/conversion-tracking/",
+			"included_in": [ "pro-plus", "pro" ],
+			"from": 49,
+			"buy": "https://eventsmanagerpro.com/add-ons/checkout/?addon=conversion-tracking"
 		}
 	]
 }

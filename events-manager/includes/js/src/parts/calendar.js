@@ -148,6 +148,7 @@ jQuery(document).ready( function($){
 				let tooltip_vars = {
 					theme : 'light-border',
 					allowHTML : true,
+					ignoreAttributes : true,
 					interactive : true,
 					trigger : 'mouseenter focus click',
 					content(reference) {
@@ -348,7 +349,10 @@ jQuery(document).ready( function($){
 
 	$(document).on('click', '.em-grid .em-item[data-href]', function(e){
 		if( e.target.type !== 'a' ){
-			window.location.href = this.getAttribute('data-href');
+			let url = new URL( this.getAttribute('data-href'), window.location.href );
+			if ( url.protocol === 'http:' || url.protocol === 'https:' ) {
+				window.location.href = url.href;
+			}
 		}
 	});
 

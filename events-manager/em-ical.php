@@ -67,6 +67,8 @@
 					if( !empty($event_id) ){
 						$filename = $event_slug;
 						$args['event'] = $event_id;
+					}else{
+						$args = array();
 					}
 				} else {
 					unset( $args['scope'] );
@@ -77,6 +79,8 @@
 				if( !empty($location_id) ){
 					$filename = $wp_query->get(EM_POST_TYPE_LOCATION);
 					$args['location'] = $location_id;
+				}else{
+					$args = array();
 				}
 			//taxonomies
 			} else {

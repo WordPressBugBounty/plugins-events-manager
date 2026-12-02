@@ -1,3 +1,21 @@
+/**
+ * Tooltip markup can come from submitted content (kses keeps class and data-* attributes), and tippy reads every data-tippy-* attribute as a prop, so content, allowHTML or arrow taken from one would reach innerHTML. Attributes are ignored and only the presentational ones EM itself sets are read back.
+ */
+function em_tippy_attribute_props( element, props ){
+	let safe_props = Object.assign( {}, props, { ignoreAttributes : true } );
+	[ 'placement', 'theme', 'interactive', 'maxWidth' ].forEach( function( prop ){
+		let value = element.getAttribute( 'data-tippy-' + prop );
+		if ( value !== null ) {
+			try {
+				safe_props[prop] = JSON.parse( value );
+			} catch ( error ) {
+				safe_props[prop] = value;
+			}
+		}
+	});
+	return safe_props;
+}
+
 function em_setup_tippy( container_element ){
 	let container = jQuery(container_element);
 	var tooltip_vars = {
@@ -18,10 +36,10 @@ function em_setup_tippy( container_element ){
 			return reference.getAttribute('aria-label') ?? reference.title ?? '';
 		},
 		'touch' : ['hold', 300],
-		allowHTML : true,
+		allowHTML : false, // labels are plain text; an element picked by data-content is still appended as is
 	};
 	jQuery(document).trigger('em-tippy-vars',[tooltip_vars, container]);
-	container.find('.em-tooltip').each( ( i, tooltip ) => tippy( tooltip, tooltip_vars ) );
+	container.find('.em-tooltip').each( ( i, tooltip ) => tippy( tooltip, em_tippy_attribute_props( tooltip, tooltip_vars ) ) );
 	// Set up Tippy DDMs
 	let tippy_ddm_options = {
 		theme : 'light-border',
@@ -55,7 +73,7 @@ function em_setup_tippy( container_element ){
 			}
 		}
 		tippy_ddm_options.content = tippy_content;
-		let tippy_ddm = tippy(this, tippy_ddm_options);
+		let tippy_ddm = tippy(this, em_tippy_attribute_props( this, tippy_ddm_options ));
 		tippy_ddm.props.distance = 50;
 		tippy_ddm.setProps({
 			onShow(instance){

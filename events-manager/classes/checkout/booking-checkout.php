@@ -38,6 +38,18 @@ class Booking_Checkout {
 
 	public static function init() {
 		add_action( 'init', array( static::class, 'hooks' ) );
+		add_action( 'em_admin_notice_v-update', array( static::class, 'upgrade_notice' ) );
+	}
+
+	/**
+	 * Takes down the 7.7 upgrade notice once the checkout is on, as it says the booking form stays as it is until the checkout is switched on. Every version's notice is named v-update, so that one is known by its post link.
+	 * @param \EM_Admin_Notice $EM_Admin_Notice
+	 */
+	public static function upgrade_notice( $EM_Admin_Notice ) {
+		if ( strpos( (string) $EM_Admin_Notice->message, 'pxlink.cc/em-7-7' ) !== false && static::is_enabled() ) {
+			\EM_Admin_Notices::remove( $EM_Admin_Notice->name, $EM_Admin_Notice->network );
+			$EM_Admin_Notice->name = '';
+		}
 	}
 
 	/**

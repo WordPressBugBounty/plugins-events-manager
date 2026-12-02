@@ -983,11 +983,18 @@ class EM_Event extends EM_Object{
 		$this->post_content = isset($_POST['content']) ? wp_kses( wp_unslash($_POST['content']), $allowedposttags):'';
 		$this->post_excerpt = !empty($this->post_excerpt) ? $this->post_excerpt:''; //fix null error
 		$this->event_name = ( !empty($_POST['event_name']) ) ? sanitize_post_field('post_title', $_POST['event_name'], $this->post_id, 'db'):'';
+		if( !current_user_can('unfiltered_html') ) $this->event_name = wp_filter_kses( $this->event_name );
 		// first determine type, in case we have a repeating type of this event
 		$this->event_type = in_array( $_POST['event_type'] ?? '', ['recurring','single','repeating'] ) ? $_POST['event_type'] : 'single';
-		// now as of 7.1 we detect event_archetype, which will default to a regular event or repeating CPT
-		$event_archetype = ( !empty($_POST['event_archetype']) && \EM\Archetypes::is_valid_cpt( $_POST['event_archetype'] ) ) ? $_POST['event_archetype'] : null;
-		$this->event_archetype = $event_archetype ?? EM_POST_TYPE_EVENT; // default to base event event_archetype
+		// now as of 7.1 we detect event_archetype, a saved event keeps its own and a new one only takes an archetype the submitter can create, otherwise a regular event
+		if ( !empty($this->event_id) ) {
+			$this->event_archetype = $this->event_archetype ?: ( Archetypes::get_from_cpt( $this->post_type ) ?: EM_POST_TYPE_EVENT );
+		} else {
+			$event_archetype = $_POST['event_archetype'] ?? null;
+			$post_type_object = Archetypes::is_event( $event_archetype, false ) ? get_post_type_object( $event_archetype ) : null;
+			$can_create = $post_type_object && ( is_user_logged_in() ? current_user_can( $post_type_object->cap->edit_posts ) : em_get_option( 'dbem_events_anonymous_submissions', $event_archetype ) );
+			$this->event_archetype = $can_create ? $event_archetype : EM_POST_TYPE_EVENT;
+		}
 		$this->post_type = ( $this->is_repeating() ) ? Archetypes::get_repeating_cpt( $this->event_archetype ) : $this->event_archetype;
 		//don't forget categories!
 		if( $this->get_option('dbem_categories_enabled') ) $this->get_categories()->get_post();
@@ -1466,8 +1473,9 @@ class EM_Event extends EM_Object{
 			//start saving process
 			do_action('em_event_save_pre', $this);
 			// programmatic saves (imports, REST, add-ons) never run get_post(), which is where these are otherwise decided, and a NULL of either excludes the event from every listing query
-			if( empty($this->event_archetype) ){
-				$this->event_archetype = Archetypes::get_from_cpt( $this->post_type ) ?: EM_POST_TYPE_EVENT;
+			if( !Archetypes::is_event( $this->event_archetype, false ) ){
+				$archetype = Archetypes::get_from_cpt( $this->post_type );
+				$this->event_archetype = Archetypes::is_event( $archetype, false ) ? $archetype : EM_POST_TYPE_EVENT;
 			}
 			if( empty($this->event_type) ){
 				$this->event_type = $this->is_repeating() ? 'repeating' : 'single';
@@ -1483,7 +1491,7 @@ class EM_Event extends EM_Object{
 				}
 			}
 			//Overwrite new post info
-			$post_array['post_type'] = $this->is_repeating() ? 'event-recurring' : EM_POST_TYPE_EVENT;
+			$post_array['post_type'] = $this->is_repeating() ? ( Archetypes::get_repeating_cpt( $this->event_archetype ) ?: 'event-recurring' ) : $this->event_archetype;
 			$post_array['post_title'] = $this->event_name;
 			$post_array['post_content'] = !empty($this->post_content) ? $this->post_content : '';
 			$post_array['post_excerpt'] = $this->post_excerpt;
@@ -2661,7 +2669,7 @@ class EM_Event extends EM_Object{
 	 */
 	public function get_schema_attendance(){
 		$locations = array();
-		if( $this->has_location() && $this->location_id && $this->get_location()->is_publicly_viewable() ){
+		if( $this->has_location() && $this->location_id && $this->get_location()->is_publicly_viewable() && !$this->get_location()->password_required() ){
 			$EM_Location = $this->get_location();
 			$locations[] = array_filter( array(
 				'@type' => 'Place',
@@ -3217,7 +3225,7 @@ class EM_Event extends EM_Object{
 					break;
 				case '#_NAME': //deprecated
 				case '#_EVENTNAME':
-					$replace = $this->event_name;
+					$replace = static::is_trusted_author( $this->event_owner, $this->event_owner_anonymous ) ? $this->event_name : static::esc_placeholder_text( $this->event_name, $target );
 					break;
 				case '#_EVENTSTATUS':
 					$statuses = static::get_active_statuses();
@@ -3588,31 +3596,31 @@ class EM_Event extends EM_Object{
 				//Contact Person
 				case '#_CONTACTNAME':
 				case '#_CONTACTPERSON': //deprecated (your call, I think name is better)
-					$replace = $this->get_contact()->display_name;
+					$replace = static::esc_placeholder_text( $this->get_contact()->display_name, $target );
 					break;
 				case '#_CONTACTUSERNAME':
-					$replace = $this->get_contact()->user_login;
+					$replace = static::esc_placeholder_text( $this->get_contact()->user_login, $target );
 					break;
 				case '#_CONTACTEMAIL':
 				case '#_CONTACTMAIL': //deprecated
 					$replace = $this->get_contact()->user_email;
 					break;
 				case '#_CONTACTURL':
-					$replace = $this->get_contact()->user_url;
+					$replace = in_array( $target, array('raw', 'ical', 'email'), true ) ? $this->get_contact()->user_url : esc_url( $this->get_contact()->user_url );
 					break;
 				case '#_CONTACTID':
 					$replace = $this->get_contact()->ID;
 					break;
 				case '#_CONTACTPHONE':
-		      		$replace = ( $this->get_contact()->phone != '') ? $this->get_contact()->phone : __('N/A', 'events-manager');
+		      		$replace = ( $this->get_contact()->phone != '') ? static::esc_placeholder_text( $this->get_contact()->phone, $target ) : __('N/A', 'events-manager');
 					break;
 				case '#_CONTACTAVATAR': 
 					$replace = get_avatar( $this->get_contact()->ID, $size = '50' ); 
 					break;
 				case '#_CONTACTPROFILELINK':
 				case '#_CONTACTPROFILEURL':
-					if( function_exists('bp_core_get_user_domain') ){
-						$replace = bp_core_get_user_domain($this->get_contact()->ID);
+					if( function_exists('bp_members_get_user_url') || function_exists('bp_core_get_user_domain') ){
+						$replace = function_exists('bp_members_get_user_url') ? bp_members_get_user_url($this->get_contact()->ID) : bp_core_get_user_domain($this->get_contact()->ID);
 						if( $result == '#_CONTACTPROFILELINK' ){
 							$replace = '<a href="'.esc_url($replace).'">'.__('Profile', 'events-manager').'</a>';
 						}
@@ -3620,8 +3628,7 @@ class EM_Event extends EM_Object{
 					break;
 				case '#_CONTACTMETA':
 					if( !empty($placeholders[3][$key]) && static::is_contact_meta_key_allowed($placeholders[3][$key]) ){
-						$replace = get_user_meta($this->event_owner, $placeholders[3][$key], true);
-						if( !is_scalar($replace) ) $replace = '';
+						$replace = static::esc_placeholder_text( get_user_meta($this->event_owner, $placeholders[3][$key], true), $target );
 					}
 					break;
 				case '#_ATTENDEES':
@@ -4398,7 +4405,7 @@ class EM_Event extends EM_Object{
 		}
 		if( $this->has_location() ) {
 			$EM_Location = $this->get_location();
-			if ( empty($this->location_id) || ( $EM_Location->is_viewable() && !$EM_Location->password_required() ) ) $event['location'] = $EM_Location->to_api(); // a password-protected venue must not be embedded; a direct REST location read already returns 403 for it, and EM_Location::is_viewable() does not gate the password on its own
+			if ( empty($this->location_id) || ( $EM_Location->is_viewable() && !$EM_Location->password_required() ) ) $event['location'] = $EM_Location->to_api(); // a password-protected venue must not be embedded; a direct REST location read already returns 403 for it
 		}elseif( $this->has_event_location() ){
 			$event['location_type'] = $this->event_location_type;
 			$event['location'] = $this->get_event_location()->to_api();

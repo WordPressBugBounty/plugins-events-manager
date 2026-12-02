@@ -131,7 +131,12 @@ var em_init_booking_recurring_form = function( container ) {
 				}
 			}
 		});
-		let getDateRecurrences = function( date = false ){
+		// the date chosen stays marked when the calendar loads again, such as in another timezone
+		let selectCalendarDate = function( date ){
+			recurringBooking.querySelectorAll('.em-calendar .em-cal-day-date').forEach( calDate => calDate.classList.toggle( 'selected', !!date && calDate.dataset.date === date ) );
+		};
+		recurringBooking.addEventListener( 'em_calendar_load', () => selectCalendarDate( recurrenceDates?.dataset.date ) );
+		let getDateRecurrences = function( date = false, follow = false ){
 			// the booking form goes whenever another date is loaded, from the calendar or from a link to a date, and the placeholder of a form still on its way counts as the form shown so it is taken away too
 			if ( date !== recurrenceDates.dataset.date ) {
 				if ( recurrenceBooking && !recurrenceBooking.dataset.event && recurrenceDates.dataset.selectedEvent && recurrenceBooking.firstElementChild ) {
@@ -146,8 +151,9 @@ var em_init_booking_recurring_form = function( container ) {
 				event_id: recurringBooking.dataset.event,
 				day: date || '',
 				nonce: nonces.booking_recurrences,
-				timezone: recurringBooking.querySelector('.em-calendar')?.dataset.timezone || '',
+				timezone: recurringBooking.querySelector('.em-calendar, .em-booking-dates')?.dataset.timezone || '',
 			}
+			if ( follow ) data.event = follow;
 			// a booking flow can add to the request in detail.data, such as the booking checkout asking for its own markup
 			recurringBooking.dispatchEvent( new CustomEvent( 'em_booking_recurrences_loading', {
 				bubbles: true,
@@ -182,8 +188,10 @@ var em_init_booking_recurring_form = function( container ) {
 			return fetchEM( new URLSearchParams( data ) )
 				.then( function( html ) {
 					recurrenceDates.innerHTML = html;
+					let answered = recurrenceDates.firstElementChild?.dataset.date;
 					recurrenceDates.innerHTML = recurrenceDates.firstElementChild.innerHTML;
-					recurrenceDates.dataset.date = date;
+					// a time followed into another timezone can start the day before or after the date asked for
+					recurrenceDates.dataset.date = follow && /^\d{4}-\d{2}-\d{2}$/.test( answered ) ? answered : date;
 				})
 				.catch( (error) => console.log('Error fetching booking form recurrences:', error) )
 				.finally( () => {
@@ -202,6 +210,8 @@ var em_init_booking_recurring_form = function( container ) {
 						} else {
 							recurrenceDates.classList.remove('selected');
 							delete recurrenceDates.dataset.selectedEvent;
+							// a form for a time no longer listed would book it from under a date it is not on
+							clearBookingForm();
 						}
 						// fire the loaded event
 						recurrenceDates.dispatchEvent( new CustomEvent( 'booking_recurrences_loaded', {
@@ -215,6 +225,298 @@ var em_init_booking_recurring_form = function( container ) {
 				});
 		}
 
+		// the date strip, a side-scrolling row of dates in place of the calendar, which holds a page of dates and loads the pages either side of it
+		let dateStrip = recurringBooking.querySelector('.em-booking-dates');
+		let dateStripList = dateStrip?.querySelector('.em-booking-dates-list');
+		let showStripDate = function(){};
+		let reloadStripDates = function(){};
+		if ( dateStripList ) {
+			let stripPrev = dateStrip.querySelector('.em-booking-dates-prev');
+			let stripNext = dateStrip.querySelector('.em-booking-dates-next');
+			let stripMonth = dateStrip.querySelector('.em-booking-dates-month');
+			let rtl = getComputedStyle( dateStripList ).direction === 'rtl';
+			let gettingDates, monthPicker, shownMonth, jumpedMonth, syncingMonth, scrolledToStart;
+			let stripMonths = () => dateStrip.dataset.months ? dateStrip.dataset.months.split(',') : [];
+			let monthDate = month => new Date( parseInt( month.substring( 0, 4 ) ), parseInt( month.substring( 5, 7 ) ) - 1, 1 );
+
+			let selectStripDate = function( date ){
+				dateStripList.querySelectorAll('.em-booking-date').forEach( function( stripDate ){
+					stripDate.classList.toggle( 'selected', stripDate.dataset.date === date );
+					stripDate.setAttribute( 'aria-pressed', stripDate.dataset.date === date ? 'true' : 'false' );
+				});
+			};
+
+			// puts a date at the start of the strip at once, with enough before it showing that the dates continue that way
+			let scrollStripTo = function( stripDate ){
+				if ( !stripDate ) return;
+				let listRect = dateStripList.getBoundingClientRect(), dateRect = stripDate.getBoundingClientRect();
+				dateStripList.scrollBy( { left: rtl ? dateRect.right - listRect.right + 28 : dateRect.left - listRect.left - 28, behavior: 'instant' } );
+			};
+
+			let showStripMonth = function( month ){
+				if ( !stripMonth || month === shownMonth ) return;
+				shownMonth = month;
+				if ( monthPicker ) {
+					// the picker only marks its month when the date is set as a change, which is not one to act on
+					syncingMonth = true;
+					if ( stripMonths().includes( month ) ) monthPicker.setDate( monthDate( month ), true );
+					syncingMonth = false;
+					stripMonth.value = monthPicker.formatDate( monthDate( month ), monthPicker.config.dateFormat );
+					let canvas = document.createElement('canvas').getContext('2d');
+					let style = getComputedStyle( stripMonth );
+					canvas.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+					stripMonth.style.setProperty( 'width', Math.ceil( canvas.measureText( stripMonth.value ).width ) + 2 + 'px', 'important' );
+				} else {
+					stripMonth.value = month;
+				}
+			};
+
+			let syncStrip = function(){
+				let position = Math.abs( dateStripList.scrollLeft );
+				let atStart = position <= 1, atEnd = position >= dateStripList.scrollWidth - dateStripList.clientWidth - 1;
+				let hasPrevious = dateStrip.dataset.previous === '1', hasNext = dateStrip.dataset.next === '1';
+				dateStripList.classList.toggle( 'at-start', atStart && !hasPrevious );
+				dateStripList.classList.toggle( 'at-end', atEnd && !hasNext );
+				if ( stripPrev ) stripPrev.disabled = atStart && !hasPrevious;
+				if ( stripNext ) stripNext.disabled = atEnd && !hasNext;
+				// the month shown is that of the first date in view, unless the strip ends before a month just chosen could reach its start
+				let listRect = dateStripList.getBoundingClientRect();
+				let first = Array.from( dateStripList.querySelectorAll('.em-booking-date') ).find( function( stripDate ){
+					let dateRect = stripDate.getBoundingClientRect();
+					return rtl ? dateRect.left < listRect.right - 20 : dateRect.right > listRect.left + 20;
+				});
+				if ( first ) showStripMonth( atEnd && jumpedMonth ? jumpedMonth : first.dataset.month );
+				// more dates load before the end is reached, and earlier ones once the strip comes to rest at its start
+				if ( hasNext && dateStripList.scrollWidth - dateStripList.clientWidth - position < dateStripList.clientWidth ) {
+					getStripDates('next');
+				}
+				clearTimeout( scrolledToStart );
+				if ( hasPrevious && atStart ) {
+					scrolledToStart = setTimeout( () => getStripDates('previous'), 200 );
+				}
+			};
+
+			// a month divider between two dates of different months that meet where one page of dates joins another
+			let addStripDivider = function( before, after ){
+				if ( !before || !after || before.dataset.month === after.dataset.month ) return;
+				let divider = document.createElement('span');
+				divider.className = 'em-booking-dates-divider';
+				divider.setAttribute( 'aria-hidden', 'true' );
+				divider.append( document.createElement('span') );
+				divider.firstElementChild.textContent = after.dataset.monthLabel;
+				after.before( divider );
+			};
+
+			// gets the page of dates after or before those in the strip, or with a date to start from the page that replaces them
+			let getStripDates = function( direction, from = false ){
+				if ( gettingDates ) return gettingDates;
+				let day = new Date( ( direction === 'next' ? dateStrip.dataset.end : dateStrip.dataset.start ) + 'T00:00:00Z' );
+				if ( direction === 'next' ) day.setUTCDate( day.getUTCDate() + 1 );
+				let data = {
+					action: 'booking_recurrence_dates',
+					event_id: recurringBooking.dataset.event,
+					from: from || day.toISOString().substring( 0, 10 ),
+					direction: from ? 'next' : direction,
+					nonce: nonces.booking_recurrences,
+					timezone: dateStrip.dataset.timezone || '',
+				};
+				dateStrip.classList.add('loading');
+				gettingDates = fetchEM( new URLSearchParams( data ) )
+					.then( function( html ){
+						let wrapper = document.createElement('div');
+						wrapper.innerHTML = html;
+						let page = wrapper.querySelector('.em-booking-dates');
+						let pageList = page?.querySelector('.em-booking-dates-list');
+						if ( !pageList ) {
+							// an answer without dates would otherwise be asked for again and again
+							dateStrip.dataset[ direction === 'next' ? 'next' : 'previous' ] = '0';
+							return;
+						}
+						let dates = Array.from( pageList.children );
+						let pageDates = pageList.querySelectorAll('.em-booking-date');
+						let stripDates = dateStripList.querySelectorAll('.em-booking-date');
+						if ( from ) {
+							dateStripList.replaceChildren( ...dates );
+							dateStripList.scrollLeft = 0;
+							dateStrip.dataset.start = page.dataset.start;
+							dateStrip.dataset.end = page.dataset.end;
+							dateStrip.dataset.previous = page.dataset.previous;
+							dateStrip.dataset.next = page.dataset.next;
+						} else if ( direction === 'next' ) {
+							dateStripList.append( ...dates );
+							addStripDivider( stripDates[ stripDates.length - 1 ], pageDates[0] );
+							dateStrip.dataset.end = page.dataset.end;
+							dateStrip.dataset.next = page.dataset.next;
+						} else {
+							// the dates in view stay where they are as earlier ones go in before them, with snapping off meanwhile as a browser would otherwise move the strip to a snap point of its own choosing
+							let offset = stripDates[0]?.getBoundingClientRect().left;
+							dateStripList.style.scrollSnapType = 'none';
+							dateStripList.prepend( ...dates );
+							addStripDivider( pageDates[ pageDates.length - 1 ], stripDates[0] );
+							if ( stripDates[0] ) {
+								dateStripList.scrollBy( { left: stripDates[0].getBoundingClientRect().left - offset, behavior: 'instant' } );
+							}
+							requestAnimationFrame( () => { dateStripList.style.scrollSnapType = '' } );
+							dateStrip.dataset.start = page.dataset.start;
+							dateStrip.dataset.previous = page.dataset.previous;
+						}
+						dateStrip.dataset.months = page.dataset.months;
+						selectStripDate( recurrenceDates.dataset.date );
+					})
+					.catch( function( error ){
+						dateStrip.dataset[ direction === 'next' ? 'next' : 'previous' ] = '0';
+						console.log('Error fetching booking form dates:', error);
+					})
+					.finally( function(){
+						gettingDates = null;
+						dateStrip.classList.remove('loading');
+						syncStrip();
+					});
+				return gettingDates;
+			};
+
+			// shows a month at once: where its dates are in the strip already it moves to them, otherwise the strip is replaced by the dates from that month on
+			let jumpToStripMonth = function( month ){
+				let months = stripMonths();
+				month = months.find( available => available >= month ) || months[ months.length - 1 ];
+				if ( !month ) return;
+				jumpedMonth = month;
+				shownMonth = null;
+				let stripDate = dateStripList.querySelector(`.em-booking-date[data-month="${month}"]`);
+				if ( stripDate && ( dateStrip.dataset.start <= month + '-01' || dateStrip.dataset.previous !== '1' ) ) {
+					scrollStripTo( stripDate );
+					syncStrip();
+				} else {
+					getStripDates( 'next', month + '-01' );
+				}
+			};
+
+			// a page of dates still on its way arrives first, as dates asked for from somewhere else meanwhile would be answered with that page instead
+			let stripLoaded = () => gettingDates ? gettingDates.then( stripLoaded ) : Promise.resolve();
+
+			showStripDate = function( date ){
+				return stripLoaded().then( function(){
+					if ( !dateStripList.querySelector(`.em-booking-date[data-date="${date}"]`) ) return getStripDates( 'next', date );
+				}).then( function(){
+					selectStripDate( date );
+					scrollStripTo( dateStripList.querySelector('.em-booking-date.selected') );
+				});
+			};
+
+			reloadStripDates = function(){
+				return stripLoaded().then( () => getStripDates( 'next', dateStrip.dataset.start ) );
+			};
+
+			dateStripList.addEventListener('click', function( e ){
+				let stripDate = e.target.closest('.em-booking-date');
+				if ( stripDate && !stripDate.disabled && !gettingRecurrences && recurrenceDates.dataset.date !== stripDate.dataset.date ) {
+					selectStripDate( stripDate.dataset.date );
+					clearBookingForm();
+					gettingRecurrences = getDateRecurrences( stripDate.dataset.date ).finally( () => { gettingRecurrences = null } );
+				}
+			});
+			dateStripList.addEventListener('keydown', function( e ){
+				if ( e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' ) return;
+				let stripDates = Array.from( dateStripList.querySelectorAll('.em-booking-date:not([disabled])') );
+				let stripDate = stripDates[ stripDates.indexOf( document.activeElement ) + ( ( e.key === 'ArrowRight' ) !== rtl ? 1 : -1 ) ];
+				if ( stripDate ) {
+					e.preventDefault();
+					stripDate.focus();
+				}
+			});
+			// a month chosen is held to while the strip is at its end, until the visitor moves the strip themselves
+			[ 'wheel', 'touchstart', 'pointerdown', 'keydown' ].forEach( type => dateStripList.addEventListener( type, () => { jumpedMonth = null }, { passive: true } ) );
+			dateStripList.addEventListener( 'scroll', syncStrip, { passive: true } );
+			window.addEventListener( 'resize', syncStrip );
+			stripPrev?.addEventListener('click', function(){
+				jumpedMonth = null;
+				dateStripList.scrollBy( { left: ( rtl ? 1 : -1 ) * dateStripList.clientWidth * 0.8, behavior: 'smooth' } );
+			});
+			stripNext?.addEventListener('click', function(){
+				jumpedMonth = null;
+				dateStripList.scrollBy( { left: ( rtl ? -1 : 1 ) * dateStripList.clientWidth * 0.8, behavior: 'smooth' } );
+			});
+
+			// the month field stays the device's own month and year picker on a touch screen, and elsewhere opens the calendar's month picker, a year over its twelve months
+			if ( stripMonth && stripMonths().length ) {
+				let touch = window.matchMedia('(pointer: coarse)').matches;
+				if ( typeof flatpickr === 'function' && typeof monthSelectPlugin === 'function' && !( touch && stripMonth.type === 'month' ) ) {
+					let months = stripMonths();
+					let monthPickerWrapper = document.getElementById('em-flatpickr');
+					if ( !monthPickerWrapper ) {
+						monthPickerWrapper = document.createElement('div');
+						monthPickerWrapper.id = 'em-flatpickr';
+						monthPickerWrapper.className = 'em pixelbones';
+						document.body.append( monthPickerWrapper );
+					}
+					if ( EM.datepicker && 'locale' in EM.datepicker ) {
+						flatpickr.localize( flatpickr.l10ns[EM.datepicker.locale] );
+						flatpickr.l10ns.default.firstDayOfWeek = EM.firstDay;
+					}
+					let lastMonth = monthDate( months[ months.length - 1 ] );
+					stripMonth.type = 'text';
+					stripMonth.value = '';
+					monthPicker = flatpickr( stripMonth, {
+						appendTo : monthPickerWrapper,
+						dateFormat : EM?.calendar?.month_format || 'F Y',
+						minDate : monthDate( months[0] ),
+						maxDate : new Date( lastMonth.getFullYear(), lastMonth.getMonth() + 1, 0 ),
+						enable : [ date => stripMonths().includes( date.getFullYear() + '-' + String( date.getMonth() + 1 ).padStart( 2, '0' ) ) ],
+						disableMobile : 'true',
+						plugins : [
+							new monthSelectPlugin({
+								shorthand : true,
+								dateFormat : EM?.calendar?.month_format || 'F Y',
+								altFormat : EM?.calendar?.month_format || 'F Y',
+							})
+						],
+						onChange : function( selectedDates ){
+							if ( selectedDates[0] && !syncingMonth ) {
+								jumpToStripMonth( selectedDates[0].getFullYear() + '-' + String( selectedDates[0].getMonth() + 1 ).padStart( 2, '0' ) );
+							}
+						},
+					});
+				} else if ( stripMonth.type === 'month' ) {
+					stripMonth.addEventListener('change', function(){
+						if ( stripMonth.value ) {
+							jumpToStripMonth( stripMonth.value );
+						} else {
+							let month = shownMonth;
+							shownMonth = null;
+							showStripMonth( month );
+						}
+					});
+				} else {
+					stripMonth.hidden = true;
+				}
+			}
+			// an event booked by date alone has one time on a date, so the date is the whole choice and its booking form loads without the time being chosen as well, once anything else choosing a time (such as a link to one) has had its turn
+			if ( dateStrip.dataset.picker === 'date' ) {
+				recurringBooking.addEventListener('booking_recurrences_loaded', function(){
+					// with nothing to choose the date's times and timezone are not shown, as the booking checkout shows them only when there are several, or none that can be booked
+					let times = recurrenceDates.querySelectorAll('.em-booking-recurrence');
+					let single = times.length === 1 && !times[0].hasAttribute('disabled');
+					recurrenceDates.classList.toggle( 'several', !single );
+					if ( single ) times[0].tabIndex = -1;
+					let ready = EM.cached ? em_get_booking_nonces() : Promise.resolve();
+					ready.then( () => window.setTimeout( function(){
+						let times = recurrenceDates.querySelectorAll('.em-booking-recurrence');
+						if ( times.length === 1 && !times[0].hasAttribute('disabled') && !times[0].classList.contains('selected') ) {
+							fetchBookingForm( times[0].dataset.event, false );
+						}
+					}, 0 ) );
+				});
+			}
+			syncStrip();
+			// the times of the date the strip opens on are in the page already, which is said as if they had just loaded so a booking flow can act on them
+			if ( recurrenceDates && dateStripList.querySelector('.em-booking-date.selected') ) {
+				recurrenceDates.dispatchEvent( new CustomEvent( 'booking_recurrences_loaded', {
+					bubbles: true,
+					detail: { date: recurrenceDates.dataset.date, time: null },
+				} ) );
+			}
+		}
+
 		// catch selection of timezone
 		recurringBooking.addEventListener('change', function( e ){
 			if ( e.target.matches('.em-booking-recurrences .em-timezone') && e.detail.target.value ) {
@@ -224,17 +526,25 @@ var em_init_booking_recurring_form = function( container ) {
 					calendar.dataset.timezone = e.detail.selectize.getValue();
 					calendar.dispatchEvent( new CustomEvent( 'reload', { bubbles: true } ) );
 				}
-				// reload the current date
-				getDateRecurrences( recurrenceDates.dataset.date ).finally( function() {
+				let stripReloaded = Promise.resolve();
+				if ( dateStrip ) {
+					dateStrip.dataset.timezone = e.detail.selectize.getValue();
+					stripReloaded = reloadStripDates();
+				}
+				// the time chosen, or with none chosen the date's first, is followed to the date it starts on in that timezone, which can be the day before or after
+				let follow = recurrenceDates.dataset.selectedEvent || recurrenceDates.querySelector('.em-booking-recurrence')?.dataset.event;
+				getDateRecurrences( recurrenceDates.dataset.date, follow ).finally( function() {
 					if ( recurrenceDates.dataset.selectedEvent ) {
-						recurrenceDates.querySelector(`[data-event="${recurrenceDates.dataset.selectedEvent}"]`).classList.add('selected');
+						recurrenceDates.querySelector(`[data-event="${recurrenceDates.dataset.selectedEvent}"]`)?.classList.add('selected');
 					}
+					selectCalendarDate( recurrenceDates.dataset.date );
+					if ( dateStrip ) stripReloaded.finally( () => showStripDate( recurrenceDates.dataset.date ) );
 				});
 			}
 		})
 
 		// get the booking form
-		let fetchBookingForm = function( event_id ){
+		let fetchBookingForm = function( event_id, scroll = true ){
 			if ( !event_id.match(/^\d+(:\d+)?$/) ) {
 				recurrenceBooking.innerHTML = '';
 			} else if ( recurrenceBooking && recurrenceBooking.dataset.event !== event_id ) {
@@ -257,10 +567,12 @@ var em_init_booking_recurring_form = function( container ) {
 					// replace contents of bookingRecurrence with skeleton
 					recurrenceBooking.innerHTML = '';
 					recurrenceBooking.append(skeleton);
-					window.scroll({
-						top: recurrenceBooking.getBoundingClientRect().top +  window.scrollY - EM.booking_offset,
-						behavior : 'smooth',
-					});
+					if ( scroll ) {
+						window.scroll({
+							top: recurrenceBooking.getBoundingClientRect().top +  window.scrollY - EM.booking_offset,
+							behavior : 'smooth',
+						});
+					}
 				}
 				// set up recurrence data
 				if ( recurrenceDates ) {
@@ -334,6 +646,8 @@ var em_init_booking_recurring_form = function( container ) {
 							} );
 						}
 					}
+					// show the date in the date strip
+					if ( dateStrip ) showStripDate( date );
 					// load calendar to match month/year we're after
 					let calendar = recurringBooking.querySelector('.em-calendar');
 					if ( calendar ) {
@@ -597,6 +911,16 @@ var em_booking_form_add_confirm = function ( booking_form, message, opts = {}) {
 	}
 }
 
+// inline display as well as the class, since the .hidden rules are scoped to our styling, which may be switched off or not loaded on the page
+var em_booking_form_set_hidden = function( el, hide ){
+	el.classList.toggle('hidden', hide);
+	if ( hide ) {
+		el.style.display = 'none';
+	} else {
+		el.style.removeProperty('display');
+	}
+}
+
 var em_booking_form_hide_success = function( booking_form, opts = {} ){
 	let options = Object.assign({
 		hideLogin : true,
@@ -604,10 +928,10 @@ var em_booking_form_hide_success = function( booking_form, opts = {} ){
 	em_booking_form_release_intent( booking_form );
 	let booking_summary_sections = booking_form.querySelectorAll('.em-booking-form-summary-title, .em-booking-form-summary-title');
 	if ( booking_summary_sections.length > 0 ) {
-		booking_form.querySelectorAll('section:not(.em-booking-form-section-summary)').forEach( section => section.classList.add('hidden') );
-		booking_form.parentElement.querySelectorAll('.em-booking-form > h3.em-booking-section-title').forEach( section => section.classList.add('hidden') ); // backcompat
+		booking_form.querySelectorAll('section:not(.em-booking-form-section-summary)').forEach( section => em_booking_form_set_hidden( section, true ) );
+		booking_form.parentElement.querySelectorAll('.em-booking-form > h3.em-booking-section-title').forEach( section => em_booking_form_set_hidden( section, true ) ); // backcompat
 	} else {
-		booking_form.classList.add('hidden');
+		em_booking_form_set_hidden( booking_form, true );
 	}
 	booking_form.dispatchEvent( new CustomEvent( 'em_booking_form_hide_success', {
 		detail : {
@@ -627,10 +951,10 @@ var em_booking_form_unhide_success = function( booking_form, opts = {} ){
 	}, opts);
 	let booking_summary_sections = booking_form.querySelectorAll('.em-booking-form-summary-title, .em-booking-form-summary-title');
 	if ( booking_summary_sections.length > 0 ) {
-		booking_form.querySelectorAll('section:not(.em-booking-form-section-summary)').forEach( section => section.classList.remove('hidden') );
-		booking_form.parentElement.querySelectorAll('.em-booking-form > h3.em-booking-section-title').forEach( section => section.classList.remove('hidden') ); // backcompat
+		booking_form.querySelectorAll('section:not(.em-booking-form-section-summary)').forEach( section => em_booking_form_set_hidden( section, false ) );
+		booking_form.parentElement.querySelectorAll('.em-booking-form > h3.em-booking-section-title').forEach( section => em_booking_form_set_hidden( section, false ) ); // backcompat
 	} else {
-		booking_form.classList.remove('hidden');
+		em_booking_form_set_hidden( booking_form, false );
 	}
 	booking_form.dispatchEvent( new CustomEvent( 'em_booking_form_unhide_success', {
 		detail : {

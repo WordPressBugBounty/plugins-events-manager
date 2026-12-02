@@ -1,3 +1,5 @@
+@import "../booking-dates";
+
 /* What the booking checkout adds to the shell: the booking form arranged in it, ticket steppers, the details fields and their errors, the hold line and coupon field in the summary, and the confirmation. The booking card that opens it is styled in the main stylesheet (partials/_booking-card.scss). */
 
 #{$root} {
@@ -220,6 +222,20 @@
 			}
 		}
 
+		// the date strip stays one column, the chosen date's times under it as buttons side by side
+		&.mode-dates {
+			--em-dates-accent: var(--em-checkout-accent);
+			--em-dates-accent-tint: var(--em-checkout-accent-tint);
+			--em-dates-text: var(--em-checkout-text);
+			--em-dates-strong: var(--em-checkout-text-strong);
+			--em-dates-muted: var(--em-checkout-muted);
+			--em-dates-faint: #b8b8b8;
+			--em-dates-border: var(--em-checkout-border);
+			--em-dates-hover: var(--em-checkout-aside);
+			--em-dates-surface: var(--em-checkout-surface);
+			--em-dates-radius: var(--em-checkout-radius);
+		}
+
 		// each time a row: its time, the date when the list spans dates, and the places left at the end
 		.em-booking-recurrences .em-booking-recurrence,
 		.em-booking-timeslots-list .em-booking-recurrence {
@@ -282,6 +298,28 @@
 				opacity: 1;
 			}
 		}
+	}
+
+	// the date strip's own look comes after the picker's, which would otherwise lay its times out as the calendar's rows
+	&.em-booking-checkout > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates {
+		@include booking-dates;
+		width: calc(100% - 32px);
+		// the strip stands on its own without the calendar's box, which leaves it the column's whole width
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+
+		@media (min-width: $medium) {
+			width: calc(100% - 42px);
+		}
+
+		@media (min-width: $wide) {
+			width: calc(100% - 76px);
+		}
+	}
+
+	&.em-booking-checkout.picker-date > .em-checkout-main > .em-checkout-main-inner > .em-booking-recurring > .em-booking-recurrence-picker.mode-dates .em-booking-recurrences:not(.several) {
+		display: none !important;
 	}
 
 	// an event booked by date alone has one time a date, which loads as soon as the date is chosen, so the calendar takes the box and a date's times show only when it has several, or none that can be booked

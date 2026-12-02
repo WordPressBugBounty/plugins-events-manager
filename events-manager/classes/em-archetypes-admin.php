@@ -142,11 +142,11 @@ class Archetypes_Admin {
 			update_option( "dbem_cp_{$base}_slug", Archetypes::$event['slug'] );
 		}
 		$can_rename_labels = static::can_rename_labels();
-		if ( $can_rename_labels && $_POST["dbem_cp_{$base}_label"] ) {
+		if ( $can_rename_labels && !empty($_POST["dbem_cp_{$base}_label"]) ) {
 			Archetypes::$event['label'] = em_options_save_kses_deep( $_POST["dbem_cp_{$base}_label"] );
 			update_option( "dbem_cp_{$base}_label", Archetypes::$event['label'] );
 		}
-		if ( $can_rename_labels && $_POST["dbem_cp_{$base}_label_single"] ) {
+		if ( $can_rename_labels && !empty($_POST["dbem_cp_{$base}_label_single"]) ) {
 			Archetypes::$event['label_single'] = em_options_save_kses_deep( $_POST["dbem_cp_{$base}_label_single"] );
 			update_option( "dbem_cp_{$base}_label_single", Archetypes::$event['label_single'] );
 		}

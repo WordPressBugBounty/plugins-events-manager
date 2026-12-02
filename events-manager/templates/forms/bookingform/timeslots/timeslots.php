@@ -21,18 +21,14 @@ $date_class = $multiday || $timeslot_options['show_dates'] ? 'has-dates' : '';
 
 $use_events = isset( $recurrences );
 $items      = $use_events ? $recurrences : $EM_Event->get_timeranges()->get_timeslots();
+// a recurring event's date can have no times in the timezone chosen, which then stays to be changed back from
+$show_timezone = ( !empty( $items ) || ( $use_events && !$multiday ) ) && ( em_get_option('dbem_timezone_enabled') || $EM_Event->event_timezone !== em_get_option('timezone_string') );
+// taken now, as the list below reuses $EM_Event for each of its times
+$timezone_vars = array( 'EM_Event' => $EM_Event, 'id' => $id, 'timeslot_options' => $timeslot_options );
 ?>
 <div id="em-booking-timeslots-<?php echo $id; ?>" class="em-booking-recurrences em-booking-timeslots <?php echo esc_attr( $date_class ); ?>" data-date="<?php echo esc_attr( $scope ); ?>">
 	<?php if ( $title ) : ?><h3><?php echo esc_html( $title ); ?></h3><?php endif; ?>
 	<?php if ( !empty( $items ) ) : ?>
-		<?php if ( em_get_option('dbem_timezone_enabled') || $EM_Event->event_timezone !== em_get_option('timezone_string') ) : ?>
-		<p class="em-timezone">
-			<label for="recurrence-timezone-<?php echo $id; ?>"><span class="em-icon em-icon-map"></span>&nbsp;&nbsp;<?php esc_html_e('Timezone', 'events-manager'); ?></label>
-			<select id="recurrence-timezone-<?php echo $id; ?>" name="recurrence_timezone" class="em-selectize recurrence_timezone">
-				<?php echo wp_timezone_choice( $EM_Event->get_timezone()->getValue(), get_user_locale() ); ?>
-			</select>
-		</p>
-		<?php endif; ?>
 		<div class="em-booking-timeslots-list">
 		<?php
 		if ( $use_events ) {
@@ -56,12 +52,13 @@ $items      = $use_events ? $recurrences : $EM_Event->get_timeranges()->get_time
 		}
 		?>
 		</div>
-		<?php if ( $multiday ) : ?>
-		<p class="more-recurrenes"><?php esc_html_e('Find more dates from the calendar.', 'events-manager'); ?></p>
-		<?php endif; ?>
 	<?php elseif ( $show_no_recurrences ) : ?>
 		<div class="no-recurrences">
 			<?php esc_html_e('No upcoming dates/times.', 'events-manager'); ?>
 		</div>
+	<?php endif; ?>
+	<?php if ( $show_timezone ) em_locate_template( 'forms/bookingform/timeslots/timezone.php', true, $timezone_vars ); ?>
+	<?php if ( !empty( $items ) && $multiday ) : ?>
+		<p class="more-recurrenes"><?php esc_html_e('Find more dates from the calendar.', 'events-manager'); ?></p>
 	<?php endif; ?>
 </div>

@@ -1605,8 +1605,16 @@ function em_setup_datepicker( container ){
 					}
 				}];
 			}
-			if( datePickerDiv.attr('data-separator') ) options.locale.rangeSeparator = datePickerDiv.attr('data-separator');
-			if( datePickerDiv.attr('data-format') ) options.altFormat = datePickerDiv.attr('data-format');
+			if( datePickerDiv.attr('data-separator') ){
+				// flatpickr joins the two dates of a range with this string as it is, so a bare word such as "and" gets a space either side
+				let separator = datePickerDiv.attr('data-separator');
+				options.locale.rangeSeparator = /^\s|\s$/.test(separator) ? separator : ' ' + separator + ' ';
+			}
+			if( datePickerDiv.attr('data-format') ){
+				options.altFormat = datePickerDiv.attr('data-format');
+				// the alt format is only shown through an alt input, which is otherwise off while the site's own date picker format is Y-m-d
+				if( options.altFormat !== options.dateFormat ) options.altInput = true;
+			}
 			let FPs = datePickerDiv.find('.em-date-input');
 			//if ( FPs.hasClass(flatpickr-input) ) return; // already initialized
 			if ( FPs[0].tagName.toLowerCase() === 'input' ) {
@@ -2048,6 +2056,89 @@ function em_setup_selectize( container_element ){
 			});
 		}
 	});
+	// an iconified select shows as its icon (data-icon) and the value chosen (data-label, or the option's text), and becomes the select itself to search and choose from while open
+	container.find('select.em-selectize.iconified').each( function(){
+		if ( !this.selectize || this.selectize.iconifiedToggle ) return;
+		let s = this.selectize;
+		let initialValue = s.getValue();
+		let initialLabel = this.dataset.label;
+		let toggle = document.createElement('button');
+		toggle.type = 'button';
+		toggle.className = 'em-selectize-iconified';
+		toggle.dataset.nostyle = '';
+		toggle.setAttribute('aria-haspopup', 'listbox');
+		if ( this.dataset.icon ) {
+			let icon = document.createElement('span');
+			icon.className = 'em-icon em-icon-' + this.dataset.icon;
+			icon.setAttribute('aria-hidden', 'true');
+			toggle.append( icon );
+		}
+		// the select's label is hidden as the icon says it on screen, and read out with the button instead
+		let label = s.$control_input[0].labels?.[0];
+		if ( label ) {
+			label.classList.add('em-selectize-iconified-label');
+			let labelText = document.createElement('span');
+			labelText.className = 'em-selectize-iconified-label';
+			labelText.textContent = label.textContent.trim();
+			toggle.append( labelText );
+		}
+		let text = document.createElement('span');
+		text.className = 'em-selectize-iconified-text';
+		toggle.append( text );
+		let showValue = function(){
+			let value = s.getValue();
+			text.textContent = value === initialValue && initialLabel ? initialLabel : ( s.options[value]?.text ?? value );
+		};
+		showValue();
+		s.$wrapper[0].before( toggle );
+		s.iconifiedToggle = toggle;
+
+		let keyed = false;
+		// a search that finds nothing closes a single select's list, which also empties the search and takes no more typing, so while open the search stays as typed
+		let hideInput = s.hideInput;
+		s.hideInput = function(){
+			if ( !s.$wrapper.hasClass('iconified-open') ) return hideInput.apply( s, arguments );
+		};
+		let close = function( refocus ){
+			if ( !s.$wrapper.hasClass('iconified-open') ) return;
+			s.$wrapper.removeClass('iconified-open');
+			s.setMaxItems( 1 );
+			s.hideInput();
+			toggle.hidden = false;
+			showValue();
+			if ( s.isFocused ) s.blur();
+			if ( refocus ) toggle.focus();
+		};
+		toggle.addEventListener('click', function(){
+			keyed = false;
+			toggle.hidden = true;
+			s.$wrapper.addClass('iconified-open');
+			// a single select takes no typing while it has a value, so it takes any number while open to search them, and the value chosen stays in view as the placeholder
+			s.setMaxItems( null );
+			s.$control_input.attr('placeholder', s.options[s.getValue()]?.text || '');
+			s.focus();
+		});
+		s.on('blur', () => close( false ));
+		s.on('change', () => close( keyed ));
+		// choosing the value already chosen changes nothing, but empties the search and closes the list
+		s.on('dropdown_close', function(){
+			if ( !s.$control_input.val() ) close( keyed && s.isFocused );
+		});
+		// runs before selectize's own keys, as Backspace or Delete with nothing typed to delete would take away the value chosen
+		let input = s.$control_input[0];
+		input.addEventListener('keydown', function( e ){
+			keyed = true;
+			if ( e.key === 'Escape' ) {
+				e.preventDefault();
+				e.stopImmediatePropagation();
+				// focus goes back to the button for the keyboard, which a click elsewhere takes away anyway
+				close( true );
+			} else if ( ( e.key === 'Backspace' && !input.selectionEnd ) || ( e.key === 'Delete' && input.selectionStart === input.value.length ) ) {
+				e.stopImmediatePropagation();
+			}
+		}, true );
+		s.$dropdown.on('mousedown', () => { keyed = false; });
+	});
 	container.find('.em-selectize.always-open').each( function(){
 		//extra behaviour for selectize "always open mode"
 		if( 'selectize' in this ){
@@ -2107,6 +2198,24 @@ function em_unsetup_selectize( container ) {
 	});
 }
 
+/**
+ * Tooltip markup can come from submitted content (kses keeps class and data-* attributes), and tippy reads every data-tippy-* attribute as a prop, so content, allowHTML or arrow taken from one would reach innerHTML. Attributes are ignored and only the presentational ones EM itself sets are read back.
+ */
+function em_tippy_attribute_props( element, props ){
+	let safe_props = Object.assign( {}, props, { ignoreAttributes : true } );
+	[ 'placement', 'theme', 'interactive', 'maxWidth' ].forEach( function( prop ){
+		let value = element.getAttribute( 'data-tippy-' + prop );
+		if ( value !== null ) {
+			try {
+				safe_props[prop] = JSON.parse( value );
+			} catch ( error ) {
+				safe_props[prop] = value;
+			}
+		}
+	});
+	return safe_props;
+}
+
 function em_setup_tippy( container_element ){
 	let container = jQuery(container_element);
 	var tooltip_vars = {
@@ -2127,10 +2236,10 @@ function em_setup_tippy( container_element ){
 			return reference.getAttribute('aria-label') ?? reference.title ?? '';
 		},
 		'touch' : ['hold', 300],
-		allowHTML : true,
+		allowHTML : false, // labels are plain text; an element picked by data-content is still appended as is
 	};
 	jQuery(document).trigger('em-tippy-vars',[tooltip_vars, container]);
-	container.find('.em-tooltip').each( ( i, tooltip ) => tippy( tooltip, tooltip_vars ) );
+	container.find('.em-tooltip').each( ( i, tooltip ) => tippy( tooltip, em_tippy_attribute_props( tooltip, tooltip_vars ) ) );
 	// Set up Tippy DDMs
 	let tippy_ddm_options = {
 		theme : 'light-border',
@@ -2164,7 +2273,7 @@ function em_setup_tippy( container_element ){
 			}
 		}
 		tippy_ddm_options.content = tippy_content;
-		let tippy_ddm = tippy(this, tippy_ddm_options);
+		let tippy_ddm = tippy(this, em_tippy_attribute_props( this, tippy_ddm_options ));
 		tippy_ddm.props.distance = 50;
 		tippy_ddm.setProps({
 			onShow(instance){
@@ -3717,6 +3826,7 @@ jQuery(document).ready( function($){
 				let tooltip_vars = {
 					theme : 'light-border',
 					allowHTML : true,
+					ignoreAttributes : true,
 					interactive : true,
 					trigger : 'mouseenter focus click',
 					content(reference) {
@@ -3917,7 +4027,10 @@ jQuery(document).ready( function($){
 
 	$(document).on('click', '.em-grid .em-item[data-href]', function(e){
 		if( e.target.type !== 'a' ){
-			window.location.href = this.getAttribute('data-href');
+			let url = new URL( this.getAttribute('data-href'), window.location.href );
+			if ( url.protocol === 'http:' || url.protocol === 'https:' ) {
+				window.location.href = url.href;
+			}
 		}
 	});
 
