@@ -11,7 +11,7 @@
 		$em_states = $cond = array();
 		if( !empty($args['country']) ) $cond[] = $wpdb->prepare("AND location_country=%s", $args['country']);
 		if( !empty($cond) || empty($args['search_countries']) ){ //get specific country regions or all regions if no country fields exists
-			$em_states = $wpdb->get_results("SELECT DISTINCT location_region FROM ".EM_LOCATIONS_TABLE." WHERE location_region IS NOT NULL AND location_region != '' AND location_status=1 ".implode(' ', $cond)." ORDER BY location_region", ARRAY_N);
+			$em_states = $wpdb->get_results("SELECT DISTINCT location_region FROM ".EM_LOCATIONS_TABLE." WHERE location_region IS NOT NULL AND location_region != ''".EM_Locations::get_geo_conditions()." ".implode(' ', $cond)." ORDER BY location_region", ARRAY_N);
 		}
 		foreach($em_states as $region){
 			?>

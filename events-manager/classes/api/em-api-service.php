@@ -529,7 +529,7 @@ class Service {
 		$only_available = !empty( $params['only_available'] ) && Utils::is_truthy( $params['only_available'] );
 		if ( $only_available ) {
 			global $wpdb;
-			$rows = $wpdb->get_col( "SELECT DISTINCT location_country FROM " . EM_LOCATIONS_TABLE . " WHERE location_country IS NOT NULL AND location_country != '' ORDER BY location_country ASC" );
+			$rows = $wpdb->get_col( "SELECT DISTINCT location_country FROM " . EM_LOCATIONS_TABLE . " WHERE location_country IS NOT NULL AND location_country != ''" . \EM_Locations::get_geo_conditions() . " ORDER BY location_country ASC" );
 			$items = array();
 			foreach ( $rows as $code ) {
 				$items[] = array(
@@ -589,10 +589,7 @@ class Service {
 	protected static function list_location_geo_column( $column, $params, $filter_columns ) {
 		global $wpdb;
 		$params = Utils::normalize_input( $params );
-		$conds = array( 'location_status = 1' );
-		if ( !current_user_can( 'read_private_locations' ) ) {
-			$conds[] = 'location_private = 0';
-		}
+		$conds = array();
 		foreach ( $filter_columns as $filter ) {
 			if ( !empty( $params[ $filter ] ) ) {
 				$conds[] = $wpdb->prepare( "location_{$filter} = %s", sanitize_text_field( $params[ $filter ] ) );
@@ -601,7 +598,7 @@ class Service {
 		if ( !empty( $params['search'] ) ) {
 			$conds[] = $wpdb->prepare( "{$column} LIKE %s", '%' . $wpdb->esc_like( sanitize_text_field( $params['search'] ) ) . '%' );
 		}
-		$cond = $conds ? ' AND ' . implode( ' AND ', $conds ) : '';
+		$cond = \EM_Locations::get_geo_conditions() . ( $conds ? ' AND ' . implode( ' AND ', $conds ) : '' );
 		$sql = "SELECT DISTINCT {$column} FROM " . EM_LOCATIONS_TABLE . " WHERE {$column} IS NOT NULL AND {$column} != ''" . $cond . " ORDER BY {$column} ASC";
 		$items = $wpdb->get_col( $sql );
 		return array( 'items' => array_values( $items ) );

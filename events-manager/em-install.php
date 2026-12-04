@@ -1279,11 +1279,20 @@ function em_upgrade_current_installation(){
 		update_site_option('dbem_data', $data);
 	}
 
-	// Black Friday banner for admins on plugin pages, with no modal, the timestamp and key are EM_Admin_Modals::BF_ENDS and BF_NOTICE
-	if( time() < 1796198400 ) {
-		$EM_Admin_Notice = new EM_Admin_Notice(array( 'name' => 'bf-2026', 'who' => 'admin', 'where' => 'plugin' ));
-		EM_Admin_Notices::add($EM_Admin_Notice, is_multisite());
+	// Cyber Week sale, a modal on existing installs that turns into the banner once seen and the banner alone on new installs, the timestamp and key are EM_Admin_Modals::CYBER_ENDS and CYBER_NOTICE
+	if( time() < 1796806800 ) {
+		if( !empty($current_version) ) {
+			if( empty($data['admin-modals']) || !is_array($data['admin-modals']) ) $data['admin-modals'] = array();
+			$data['admin-modals']['cyber-2026'] = true;
+			unset($data['admin-modals']['cyber-2026-count']);
+			update_site_option('dbem_data', $data);
+		} else {
+			$EM_Admin_Notice = new EM_Admin_Notice(array( 'name' => 'cyber-2026', 'who' => 'admin', 'where' => 'plugin' ));
+			EM_Admin_Notices::add($EM_Admin_Notice, is_multisite());
+		}
 	}
+	// after the write above, which would otherwise put the Black Friday banner back from the copy of dbem_data read at the top
+	EM_Admin_Notices::remove('bf-2026', is_multisite());
 
 	// Check EM Pro update min
 	if( defined('EMP_VERSION') && version_compare(EMP_VERSION, EM_PRO_MIN_VERSION, '<') && !defined('EMP_DISABLE_WARNINGS') ) {
@@ -2088,6 +2097,10 @@ function em_upgrade_current_installation(){
 				. sprintf( esc_html__( 'This update also adds structured data for search engines, wallet passes in Pro and reserved seating as a new add-on. Check out our %s for the details.', 'events-manager' ), $post_link );
 			EM_Admin_Notices::add(new EM_Admin_Notice(array( 'name' => 'v-update', 'who' => 'admin', 'what' => 'success', 'where' => 'all', 'message' => $message )), is_multisite());
 		}
+		if ( version_compare( $current_version, '7.8.1', '<' ) ) {
+			em_repair_booking_uuids();
+			em_repair_ticket_booking_uuids();
+		}
 
 		$pro_update = function() {
 			if ( defined('EMP_VERSION') && version_compare( EMP_VERSION, '3.7.2', '<' ) ) {
@@ -2302,6 +2315,64 @@ function em_repair_event_defaults(){
 		SET e.event_type = CASE WHEN e.post_id IS NULL AND e.recurrence_set_id IS NOT NULL THEN 'recurrence' ELSE 'single' END
 		WHERE ( e.event_type IS NULL OR e.event_type = '' )". $blog_cond
 	);
+}
+
+/**
+ * Gives each booking saved without a uuid one of its own, in chunks, and gives a new one to every booking holding md5(''), which every booking without a uuid was read with and kept when it was saved. Safe to repeat: a booking with a uuid of its own is never touched.
+ *
+ * @param int $chunk
+ * @return int bookings given a uuid
+ */
+function em_repair_booking_uuids( $chunk = 500 ){
+	global $wpdb;
+	$chunk = max( 1, (int) $chunk );
+	$without = $wpdb->prepare( "(booking_uuid = '' OR booking_uuid IS NULL OR booking_uuid = %s)", md5( '' ) );
+	$total = 0;
+	do {
+		$ids = array_map( 'absint', $wpdb->get_col( $wpdb->prepare( 'SELECT booking_id FROM ' . EM_BOOKINGS_TABLE . ' WHERE ' . $without . ' LIMIT %d', $chunk ) ) );
+		if ( ! $ids ) {
+			break;
+		}
+		$cases = array();
+		foreach ( $ids as $id ) {
+			$cases[] = $wpdb->prepare( 'WHEN %d THEN %s', $id, str_replace( '-', '', wp_generate_uuid4() ) );
+		}
+		$done = $wpdb->query( 'UPDATE ' . EM_BOOKINGS_TABLE . ' SET booking_uuid = CASE booking_id ' . implode( ' ', $cases ) . ' END WHERE booking_id IN (' . implode( ',', $ids ) . ') AND ' . $without );
+		if ( ! $done ) {
+			break; // a failed or zero-row chunk would otherwise re-select the same rows forever
+		}
+		$total += (int) $done;
+	} while ( count( $ids ) === $chunk );
+	return $total;
+}
+
+/**
+ * Gives each ticket booking saved without a uuid one of its own, in chunks, and gives a new one to every ticket booking holding md5 of its own id, which a ticket booking without a uuid was read with and kept when it was saved, and which anyone knowing the id could work out. Safe to repeat: a ticket booking with a uuid of its own is never touched.
+ *
+ * @param int $chunk
+ * @return int ticket bookings given a uuid
+ */
+function em_repair_ticket_booking_uuids( $chunk = 500 ){
+	global $wpdb;
+	$chunk = max( 1, (int) $chunk );
+	$without = "(ticket_uuid = '' OR ticket_uuid IS NULL OR ticket_uuid = MD5(ticket_booking_id))";
+	$total = 0;
+	do {
+		$ids = array_map( 'absint', $wpdb->get_col( $wpdb->prepare( 'SELECT ticket_booking_id FROM ' . EM_TICKETS_BOOKINGS_TABLE . ' WHERE ' . $without . ' LIMIT %d', $chunk ) ) );
+		if ( ! $ids ) {
+			break;
+		}
+		$cases = array();
+		foreach ( $ids as $id ) {
+			$cases[] = $wpdb->prepare( 'WHEN %d THEN %s', $id, str_replace( '-', '', wp_generate_uuid4() ) );
+		}
+		$done = $wpdb->query( 'UPDATE ' . EM_TICKETS_BOOKINGS_TABLE . ' SET ticket_uuid = CASE ticket_booking_id ' . implode( ' ', $cases ) . ' END WHERE ticket_booking_id IN (' . implode( ',', $ids ) . ') AND ' . $without );
+		if ( ! $done ) {
+			break; // a failed or zero-row chunk would otherwise re-select the same rows forever
+		}
+		$total += (int) $done;
+	} while ( count( $ids ) === $chunk );
+	return $total;
 }
 
 function em_set_mass_caps( $roles, $caps ){

@@ -849,6 +849,10 @@ class EM_Calendar extends EM_Object {
 		}else{
 			$defaults = array_merge($defaults, $array_or_defaults);
 		}
+		// the month navigation posts the event back as event_id, the name get_query_args() gives it, and without it every month after the first showed the whole site's events
+		if( !empty($array['event_id']) && empty($array['event']) ){
+			$array['event'] = $array['event_id'];
+		}
 
 		// Set the calendar_size conditionally based on allowed sizes
 		if( empty($array['calendar_size']) && isset($args['full']) ){ // legacy arg

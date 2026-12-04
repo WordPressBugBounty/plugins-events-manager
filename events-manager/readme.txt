@@ -5,7 +5,7 @@ Tags: events, calendar, tickets, bookings, appointments
 Text Domain: events-manager
 Requires at least: 6.1
 Tested up to: 7.1
-Stable tag: 7.8
+Stable tag: 7.9
 Requires PHP: 7.4
 License: GPLv2
 
@@ -255,6 +255,21 @@ See our [FAQ](http://wp-events-plugin.com/documentation/faq/) page for help with
 18. Grid view for displaying your upcoming events at a glance
 
 == Changelog ==
+= 7.9 =
+* Security: Fixed a shortcode injection vulnerability affecting booking form values shown back on the event page, reported by AndrewN via Patchstack
+* Security: Fixed an information disclosure vulnerability affecting placeholders in booking emails and output, reported by Jakub Herman via Wordfence
+* Security: Fixed an information disclosure vulnerability affecting password-protected locations in town, state, region and country lists, reported by Lavish Gangwar via the Security Hunt
+* Security: Fixed an access control vulnerability affecting the passwords of repeating event dates saved while repeated events are switched off, reported by Lavish Gangwar via the Security Hunt
+* Security: Fixed an authorization bypass vulnerability affecting repeating events deleted from wp-admin links or with repeated events switched off, reported by Lavish Gangwar via the Security Hunt
+* Fixed: Calendars limited to chosen events showing every event after changing month
+* Fixed: Divi Builder styles falling behind the front-end styles
+* Fixed: SQL error and an empty editor when opening a deleted booking in the admin, which now shows Booking not found
+* Fixed: Failed bookings by customers or guests being left behind without any places
+* Fixed: Withdrawals made after the withdrawal period being recorded as within it
+* Fixed: Values set on a booking during the booking process being lost, such as a guest's chosen account password
+* Fixed: Bookings and ticket bookings saved without a uuid getting a shared or predictable one instead of a random one
+* Fixed: Booking references made of digits not being found, and padded ids loading a booking by its id
+* Fixed: Archetypes::get_option() ignoring the default passed for an unset option
 = 7.8 =
 * Added: Conversion tracking reports bookings to Google Analytics 4, Google Tag Manager, the Meta Pixel, Umami, Plausible, Matomo and Fathom, set up in Events > Settings > Bookings
 * Added: Conversion tracking can add each platform's tag to the site, or report to the tags the site already has

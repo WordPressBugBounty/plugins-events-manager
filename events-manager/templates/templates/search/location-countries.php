@@ -10,7 +10,7 @@
 		//get the counties from locations table
 		global $wpdb;
 		$countries = em_get_countries();
-		$em_countries = $wpdb->get_results("SELECT DISTINCT location_country FROM ".EM_LOCATIONS_TABLE." WHERE location_country IS NOT NULL AND location_country != '' AND location_status=1 ORDER BY location_country ASC", ARRAY_N);
+		$em_countries = $wpdb->get_results("SELECT DISTINCT location_country FROM ".EM_LOCATIONS_TABLE." WHERE location_country IS NOT NULL AND location_country != ''".EM_Locations::get_geo_conditions()." ORDER BY location_country ASC", ARRAY_N);
 		$ddm_countries = array();
 		//filter out location countries so they're valid records (hence no sanitization)
 		foreach($em_countries as $em_country){

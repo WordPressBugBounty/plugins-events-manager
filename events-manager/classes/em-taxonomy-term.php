@@ -198,7 +198,7 @@ class EM_Taxonomy_Term extends EM_Object {
 				}else{
 					$replacement = '';
 				}
-				$format = str_replace($conditionals[0][$key], apply_filters('em_'. $this->option_name .'_output_condition', $replacement, $condition, $conditionals[0][$key], $this), $format);
+				$format = EM_Object::replace_conditional($format, $conditionals[0][$key], apply_filters('em_'. $this->option_name .'_output_condition', $replacement, $condition, $conditionals[0][$key], $this));
 			}
 		}
 		$taxonomy_string = $format;		 

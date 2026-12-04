@@ -472,16 +472,28 @@ class EM_Event_Recurring_Post_Admin{
 	public static function pre_delete_post( $check, $post ){
 		if( $check === null && !empty($post->post_type) && Archetypes::is_repeating( $post->post_type ) ){
 			$EM_Event = em_get_event( $post->ID, 'post_id' );
-			if( !empty($EM_Event->event_id) ){
-				foreach( self::get_recurrences( $EM_Event ) as $event ){
-					if( !$event->can_manage('delete_events', 'delete_others_events') ){
-						$EM_Event->add_error( __('This repeating event has dates belonging to other users, so it can only be deleted by someone who can delete their events.', 'events-manager') );
-						return false;
-					}
-				}
+			if( !self::can_delete_recurrences( $EM_Event ) ){
+				return false;
 			}
 		}
 		return $check;
+	}
+
+	/**
+	 * Whether the current user can delete every recurrence of a repeating event, adding an error to the event if not.
+	 * @param EM_Event $EM_Event
+	 * @return boolean
+	 */
+	public static function can_delete_recurrences( $EM_Event ){
+		if( !empty($EM_Event->event_id) ){
+			foreach( self::get_recurrences( $EM_Event ) as $event ){
+				if( !$event->can_manage('delete_events', 'delete_others_events') ){
+					$EM_Event->add_error( __('This repeating event has dates belonging to other users, so it can only be deleted by someone who can delete their events.', 'events-manager') );
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	/**

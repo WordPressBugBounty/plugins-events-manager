@@ -7,8 +7,8 @@ class EM_Admin_Modals {
 	const PROMO_ENDS = 1791183600; // 2026-10-05 07:00:00 UTC, when the saved-card and comeback offers end
 	const FLASH_SALE_ENDS = 1791183600; // 2026-10-05 07:00:00 UTC, when the Go Pro flash sale shown to sites without Pro ends
 	const HUNT_ENDS = 1794477600; // 2026-11-12 10:00:00 UTC, so Wednesday November 11 holds through Hawaii; the sale ends then and the hunt itself runs to November 30
-	const BF_ENDS = 1796198400; // 2026-12-02 08:00:00 UTC, when the Black Friday banner stops showing
-	const BF_NOTICE = 'bf-2026';
+	const CYBER_ENDS = 1796806800; // 2026-12-09 09:00:00 UTC, when the Cyber Week sale ends
+	const CYBER_NOTICE = 'cyber-2026';
 	const UPDATE_MODAL = 'update-7-5';
 	
 	/** Dated so a new offer window is not hidden by a dismissal of the previous one. */
@@ -31,8 +31,8 @@ class EM_Admin_Modals {
 		if( time() < static::HUNT_ENDS ) {
 			add_filter( 'em_admin_notice_security-hunt_message', 'EM_Admin_Modals::hunt_notice' );
 		}
-		if( time() < static::BF_ENDS ) {
-			add_filter( 'em_admin_notice_' . static::BF_NOTICE . '_message', 'EM_Admin_Modals::bf_notice' );
+		if( time() < static::CYBER_ENDS ) {
+			add_filter( 'em_admin_notice_' . static::CYBER_NOTICE . '_message', 'EM_Admin_Modals::cyber_notice' );
 		}
 		add_filter( 'em_admin_notice_' . static::UPDATE_MODAL . '_message', 'EM_Admin_Modals::update_notice' );
 		add_filter( 'em_admin_notice_expired-reminder_message', 'EM_Admin_Modals::expired_reminder_notice' );
@@ -148,7 +148,30 @@ class EM_Admin_Modals {
 					}
 				}
 			}
-			
+
+			// Cyber Week sale, shown once as a modal and then as the banner, and held back a page load if another modal is already showing
+			$cyber_modal_blocked = $update_modal_blocked || has_filter( 'admin_footer', 'EM_Admin_Modals::update_popup' );
+			if( time() < static::CYBER_ENDS && !empty($data['admin-modals'][static::CYBER_NOTICE]) && !$cyber_modal_blocked && !static::has_lifetime_license() ) {
+				if( $show_plugin_pages || $show_network_admin ) {
+					if( empty($data['admin-modals'][static::CYBER_NOTICE . '-count']) ){
+						$data['admin-modals'][static::CYBER_NOTICE . '-count'] = 0;
+					}
+					if( $data['admin-modals'][static::CYBER_NOTICE . '-count'] < 1 ) {
+						if( !wp_script_is('events-manager-admin') ) EM_Scripts_and_Styles::admin_enqueue(true);
+						add_filter('admin_footer', 'EM_Admin_Modals::cyber_popup');
+						$data['admin-modals'][static::CYBER_NOTICE . '-count']++;
+						update_site_option('dbem_data', $data);
+					}else{
+						// move it into the banner and stop displaying
+						unset($data['admin-modals'][static::CYBER_NOTICE . '-count']);
+						unset($data['admin-modals'][static::CYBER_NOTICE]);
+						update_site_option('dbem_data', $data);
+						$EM_Admin_Notice = new EM_Admin_Notice(array( 'name' => static::CYBER_NOTICE, 'who' => 'admin', 'where' => 'plugin' ));
+						EM_Admin_Notices::add($EM_Admin_Notice, is_multisite());
+					}
+				}
+			}
+
 			// promo
 			$pro_license_active = defined('EMP_VERSION');
 			if( $pro_license_active ){
@@ -582,10 +605,54 @@ class EM_Admin_Modals {
 		return ob_get_clean();
 	}
 	
-	public static function bf_notice(){
+	public static function cyber_popup(){
+		$id = 'em-' . static::CYBER_NOTICE;
+		?>
+		<style>
+			#<?php echo esc_attr( $id ); ?> .em-modal-popup { background-color:#000 !important; color:#e0e0e0; }
+			#<?php echo esc_attr( $id ); ?> .em-modal-popup header { border-bottom:3px solid #429543; }
+			#<?php echo esc_attr( $id ); ?> .em-modal-popup footer { border-top-color:#333 !important; }
+			#<?php echo esc_attr( $id ); ?> .em-modal-title, #<?php echo esc_attr( $id ); ?> strong { color:#fff !important; }
+			#<?php echo esc_attr( $id ); ?> .em-modal-content p { color:#e0e0e0; }
+			#<?php echo esc_attr( $id ); ?> .em-modal-content a { color:#6fcf70 !important; }
+			#<?php echo esc_attr( $id ); ?> a.em-close-modal { filter:invert(1); }
+			#<?php echo esc_attr( $id ); ?> button.dismiss-modal { background:transparent; color:#fff; border-color:#8c8f94; }
+			#<?php echo esc_attr( $id ); ?> button.dismiss-modal:hover, #<?php echo esc_attr( $id ); ?> button.dismiss-modal:focus { background:#1d2327; color:#fff; border-color:#fff; }
+		</style>
+		<div class="em pixelbones em-modal <?php em_template_classes('search', 'search-advanced'); ?> em-admin-modal" id="<?php echo esc_attr( $id ); ?>" data-nonce="<?php echo wp_create_nonce( $id ); ?>">
+			<div class="em-modal-popup">
+				<header>
+					<a class="em-close-modal dismiss-modal" href="#"></a><!-- close modal -->
+					<div class="em-modal-title">Cyber Week: Up to 35% Off and Lifetime Licenses</div>
+				</header>
+				<div class="em-modal-content has-image" style="--font-size:16px;">
+					<div>
+						<p>Our Black Friday sale is back for Cyber Week until <strong>Wednesday, December 9</strong> at 09:00 UTC, with <strong>up to 35% off Events Manager Pro and Pro Plus</strong> and up to 40% off the I/O and Connect add-ons.</p>
+						<p><strong>Lifetime licenses are back too</strong>, one payment with no renewals, in limited numbers while they last.</p>
+						<p>Already have a license? <a href="<?php echo esc_url( em_utm_url( 'https://eventsmanagerpro.com/account/', 'popup', 'cyber-26-promo' ) ); ?>" target="_blank">Log in</a> before you check out and the time left on it is taken into account when you upgrade, add sites or move to a lifetime license.</p>
+					</div>
+					<div class="image">
+						<img src="<?php echo EM_DIR_URI . '/includes/images/events-manager.svg'; ?>">
+					</div>
+				</div><!-- content -->
+				<footer class="em-submit-section input">
+					<div>
+						<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/bf-26-promo', 'popup', 'cyber-26-promo' ) ); ?>" class="button button-primary input" target="_blank" style="margin:10px auto; --accent-color:#429543; --accent-color-hover:#429543;">See the Cyber Week Deals</a>
+					</div>
+					<div>
+						<button class="button button-secondary dismiss-modal">Dismiss Notice</button>
+					</div>
+				</footer>
+			</div><!-- modal -->
+		</div>
+		<?php
+		static::output_js();
+	}
+
+	public static function cyber_notice(){
 		// checked here rather than in init(), which runs before Pro has loaded
-		if ( time() >= static::BF_ENDS || static::has_lifetime_license() ) return '';
-		$id = 'notice-' . static::BF_NOTICE;
+		if ( time() >= static::CYBER_ENDS || static::has_lifetime_license() ) return '';
+		$id = 'notice-' . static::CYBER_NOTICE;
 		ob_start();
 		?>
 		<style>
@@ -593,19 +660,19 @@ class EM_Admin_Modals {
 			#<?php echo esc_attr( $id ); ?> h3 { color:#fff; }
 			#<?php echo esc_attr( $id ); ?> p { color:#e0e0e0; }
 			#<?php echo esc_attr( $id ); ?> .notice-dismiss:before { color:#fff; }
-			#<?php echo esc_attr( $id ); ?> .em-bf-dismiss { background:transparent; color:#fff; border-color:#8c8f94; }
-			#<?php echo esc_attr( $id ); ?> .em-bf-dismiss:hover, #<?php echo esc_attr( $id ); ?> .em-bf-dismiss:focus { background:#1d2327; color:#fff; border-color:#fff; }
+			#<?php echo esc_attr( $id ); ?> .em-cyber-dismiss { background:transparent; color:#fff; border-color:#8c8f94; }
+			#<?php echo esc_attr( $id ); ?> .em-cyber-dismiss:hover, #<?php echo esc_attr( $id ); ?> .em-cyber-dismiss:focus { background:#1d2327; color:#fff; border-color:#fff; }
 		</style>
 		<div style="display: grid; grid-template-columns: 80px auto; grid-gap: 20px; margin: 15px 0;">
 			<div style="text-align: center; align-self: start; padding-left: 10px; padding-top:10px;">
 				<img src="<?php echo EM_DIR_URI . '/includes/images/events-manager.svg'; ?>" style="width: 100%;">
 			</div>
 			<div>
-				<h3 style="margin: 0 0 5px; padding-bottom:0;">Black Friday Sale</h3>
-				<p>Our Black Friday sale is on, with savings on Events Manager Pro and lifetime licenses back for the sale.</p>
+				<h3 style="margin: 0 0 5px; padding-bottom:0;">Cyber Week Sale</h3>
+				<p>Our Black Friday sale is back for Cyber Week until Wednesday, December 9, with up to 35% off Events Manager Pro and Pro Plus, and lifetime licenses in limited numbers while they last.</p>
 				<div>
-					<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/bf-26-promo', 'notice', 'bf-26-promo' ) ); ?>" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">See the Black Friday Deals</a>
-					<a href="<?php echo esc_url( admin_url('admin-ajax.php?action=em_dismiss_admin_notice&notice=' . static::BF_NOTICE . '&redirect=1&nonce='. wp_create_nonce('em_dismiss_admin_notice' . static::BF_NOTICE . get_current_user_id()) ) ); ?>" class="button button-secondary em-bf-dismiss"><?php esc_html_e('Dismiss', 'events-manager'); ?></a>
+					<a href="<?php echo esc_url( em_utm_url( 'https://pxlink.cc/bf-26-promo', 'notice', 'cyber-26-promo' ) ); ?>" class="button button-primary input" target="_blank" style="margin-right:10px; --accent-color:#429543; --accent-color-hover:#429543;">See the Cyber Week Deals</a>
+					<a href="<?php echo esc_url( admin_url('admin-ajax.php?action=em_dismiss_admin_notice&notice=' . static::CYBER_NOTICE . '&redirect=1&nonce='. wp_create_nonce('em_dismiss_admin_notice' . static::CYBER_NOTICE . get_current_user_id()) ) ); ?>" class="button button-secondary em-cyber-dismiss"><?php esc_html_e('Dismiss', 'events-manager'); ?></a>
 				</div>
 			</div>
 		</div><!-- content -->

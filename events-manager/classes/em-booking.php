@@ -15,11 +15,13 @@ function em_get_booking($id = false, $force_reload = false) {
 		if( is_object($id) && $EM_Booking->booking_id == $id->booking_id ){
 			return apply_filters('em_get_booking', $EM_Booking);
 		}else{
-			if( is_numeric($id) && $EM_Booking->booking_id == $id ){
+			if( is_string($id) && strlen($id) == 32 ){
+				if( $EM_Booking->booking_uuid === $id ){
+					return apply_filters('em_get_booking', $EM_Booking);
+				}
+			}elseif( is_numeric($id) && $EM_Booking->booking_id == $id ){
 				return apply_filters('em_get_booking', $EM_Booking);
 			}elseif( is_array($id) && !empty($id['booking_id']) && $EM_Booking->booking_id == $id['booking_id'] ){
-				return apply_filters('em_get_booking', $EM_Booking);
-			}elseif( is_string($id) && strlen($id) == 32 && $EM_Booking->booking_uuid === $id ){
 				return apply_filters('em_get_booking', $EM_Booking);
 			}
 		}
@@ -36,11 +38,11 @@ function em_get_booking($id = false, $force_reload = false) {
  * @return EM_Booking
  */
 function em_get_booking_request( $value ) {
-	if ( is_numeric( $value ) ) {
-		return em_get_booking( absint( $value ) );
-	}
 	if ( is_string( $value ) && preg_match( '/^[A-Za-z0-9]{32}$/', $value ) ) {
 		return em_get_booking( $value );
+	}
+	if ( is_numeric( $value ) ) {
+		return em_get_booking( absint( $value ) );
 	}
 	return em_get_booking();
 }
@@ -190,12 +192,13 @@ class EM_Booking extends EM_Object{
 			$booking = array();
 			if( is_array($booking_data) ){
 				$booking = $booking_data;
+			}elseif( is_string($booking_data) && preg_match('/^[a-zA-Z0-9]{32}$/', $booking_data) ){
+				// A uuid can be all digits, so it is never read as a booking id.
+				$sql = $wpdb->prepare("SELECT * FROM " . EM_BOOKINGS_TABLE . " WHERE booking_uuid=%s", $booking_data);
+				$booking = $wpdb->get_row($sql, ARRAY_A);
 			}elseif( is_numeric($booking_data) ){
 				//Retrieving from the database
 				$sql = $wpdb->prepare("SELECT * FROM ". EM_BOOKINGS_TABLE ." WHERE booking_id =%d", $booking_data);
-				$booking = $wpdb->get_row($sql, ARRAY_A);
-			} elseif( is_string($booking_data) && preg_match('/^[a-zA-Z0-9]{32}$/', $booking_data) ){
-				$sql = $wpdb->prepare("SELECT * FROM " . EM_BOOKINGS_TABLE . " WHERE booking_uuid=%s", $booking_data);
 				$booking = $wpdb->get_row($sql, ARRAY_A);
 			}
 			//booking meta
@@ -212,10 +215,14 @@ class EM_Booking extends EM_Object{
 			$this->booking_date = !empty($booking['booking_date']) ? $booking['booking_date']:false;
 			$this->booking_expires = !empty($booking['booking_expires']) ? $booking['booking_expires'] : null;
 		    if( empty($this->booking_uuid) ) {
+			    $this->booking_uuid = $this->generate_uuid();
 			    if( !empty($this->booking_id) ){
-				    $this->booking_uuid = md5($this->ticket_booking_id); // fallback, create a consistent but unique MD5 hash in case it's not saved for some reason.
-			    } else {
-				    $this->booking_uuid = $this->generate_uuid();
+				    // A saved booking without a uuid keeps the first one it is given, so every later read and every request names it the same way.
+				    $given = $wpdb->query( $wpdb->prepare("UPDATE " . EM_BOOKINGS_TABLE . " SET booking_uuid=%s WHERE booking_id=%d AND (booking_uuid='' OR booking_uuid IS NULL)", $this->booking_uuid, $this->booking_id) );
+				    if( !$given ){
+					    $uuid = $wpdb->get_var( $wpdb->prepare("SELECT booking_uuid FROM " . EM_BOOKINGS_TABLE . " WHERE booking_id=%d", $this->booking_id) );
+					    if( !empty($uuid) ) $this->booking_uuid = $uuid;
+				    }
 			    }
 		    }
 			// format status of rsvp into an int
@@ -269,8 +276,12 @@ class EM_Booking extends EM_Object{
 		    return $this->booking_uuid;
 	    } elseif ( $prop === 'event_id' ) {
 		    return $this->get_event_uid();
+	    } elseif ( $prop === 'booking_date' ) {
+		    // Read-only from outside: an assignment lands in dynamic_properties and is never saved.
+		    return $this->booking_date;
 	    }
-	    return null;
+	    // What an add-on set on the fly, which EM_Object::__set() keeps; not parent::__get(), whose $field_shortcuts would give $EM_Booking->id a value, and older gateway add-ons build their REST nonces from it being empty.
+	    return $this->dynamic_properties[ $prop ] ?? null;
 	}
 	
 	public function __set( $prop, $val ){
@@ -467,7 +478,11 @@ class EM_Booking extends EM_Object{
 				if( !$tickets_bookings_result ){
 					if( !$update || $converting ){
 						//delete the booking and tickets, instead of a transaction
+						// The person booking usually cannot manage the event's bookings, yet this request wrote the row and nothing else would remove it.
+						$manage_override = $this->manage_override;
+						$this->manage_override = true;
 						$this->delete();
+						$this->manage_override = $manage_override;
 					}
 					$this->errors[] = __('There was a problem saving the booking.', 'events-manager');
 					$this->add_error( $this->get_tickets_bookings()->get_errors() );
@@ -2207,12 +2222,21 @@ class EM_Booking extends EM_Object{
 		}
 		//sort out replacements so that during replacements shorter placeholders don't overwrite longer varieties.
 		krsort($replaces);
+		// Booking values stay behind tokens until the event output has run, otherwise a booker's name or answers could carry placeholders the event fills in with its owner's details.
+		static $salt = null;
+		if( $salt === null ) $salt = bin2hex( random_bytes(8) );
+		$deferred = array();
 		foreach($replaces as $full_result => $replacement){
-			$output_string = str_replace($full_result, $replacement , $output_string );
+			if( $replacement === $full_result ) continue;
+			// A token starts with a character no placeholder name takes, so it cannot join onto an event placeholder written right before the booking one and hide it from the event output.
+			$token = '~EMBOOKINGVALUE' . $salt . 'X' . count($deferred) . 'X';
+			$deferred[$token] = (string) $replacement;
+			$output_string = str_replace($full_result, $token, $output_string );
 		}
 		//run event output too, since this is never run from within events and will not infinitely loop
 		$EM_Event = apply_filters('em_booking_output_event', $this->get_event(), $this); //allows us to override the booking event info if it belongs to a parent or translation
 		$output_string = $EM_Event->output($output_string, $target);
+		$output_string = strtr($output_string, $deferred);
 		return apply_filters('em_booking_output', $output_string, $this, $format, $target);	
 	}
 	
@@ -2243,11 +2267,6 @@ class EM_Booking extends EM_Object{
 	}
 
 	/**
-	 * Where this booking attends: the venue for in-person access and a join link for online access, so each attendee sees only what their tickets give them.
-	 * @param string $target
-	 * @return string Venue parts are event placeholders, replaced when the booking output runs the event output.
-	 */
-	/**
 	 * Placeholders that print a booking's join link, so templates can be checked for one.
 	 * @return string[]
 	 */
@@ -2255,11 +2274,16 @@ class EM_Booking extends EM_Object{
 		return apply_filters('em_booking_join_placeholders', array('#_BOOKINGJOINLINK', '#_BOOKINGJOINURL', '#_BOOKINGLOCATION'));
 	}
 
+	/**
+	 * Where this booking attends: the venue for in-person access and a join link for online access, so each attendee sees only what their tickets give them.
+	 * @param string $target
+	 * @return string
+	 */
 	public function output_location( $target = 'html' ){
 		$parts = array();
 		$plain = $target === 'raw' || ( $target === 'email' && !em_get_option('dbem_smtp_html') );
 		if( $this->grants_access('in_person') ){
-			$parts[] = '#_LOCATIONNAME - #_LOCATIONFULLLINE';
+			$parts[] = apply_filters('em_booking_output_event', $this->get_event(), $this)->output('#_LOCATIONNAME - #_LOCATIONFULLLINE', $target);
 		}
 		if( $this->grants_access('online') ){
 			$join_url = $this->get_join_url();

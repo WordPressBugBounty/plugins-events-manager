@@ -58,13 +58,14 @@ class EM_Ticket_Booking extends EM_Object{
 					$this->ticket = $ticket_data['ticket'];
 					$this->ticket_id = $this->ticket->ticket_id;
 				}
+			} elseif( is_string($ticket_data) && preg_match('/^[a-zA-Z0-9]{32}$/', $ticket_data) ){
+				// A uuid can be all digits, so it is never read as a ticket booking id.
+				$sql = "SELECT * FROM " . EM_TICKETS_BOOKINGS_TABLE . " WHERE ticket_uuid=%s";
+				$sql = $wpdb->prepare($sql, $ticket_data);
+				$ticket = $wpdb->get_row($sql, ARRAY_A);
 			} elseif (is_numeric($ticket_data)) {
 				//Retreiving from the database
 				$sql = "SELECT * FROM " . EM_TICKETS_BOOKINGS_TABLE . " WHERE ticket_booking_id=%s";
-				$sql = $wpdb->prepare($sql, $ticket_data);
-				$ticket = $wpdb->get_row($sql, ARRAY_A);
-			} elseif( preg_match('/^[a-zA-Z0-9]{32}$/', $ticket_data) ){
-				$sql = "SELECT * FROM " . EM_TICKETS_BOOKINGS_TABLE . " WHERE ticket_uuid=%s";
 				$sql = $wpdb->prepare($sql, $ticket_data);
 				$ticket = $wpdb->get_row($sql, ARRAY_A);
 			}
@@ -80,10 +81,14 @@ class EM_Ticket_Booking extends EM_Object{
 			}
 			// sort out uuid if not assigned already
 			if (empty($this->ticket_uuid)) {
+				$this->ticket_uuid = $this->generate_uuid();
 				if( !empty($this->ticket_booking_id) ){
-					$this->ticket_uuid = md5($this->ticket_booking_id); // fallback, create a consistent but unique MD5 hash in case it's not saved for some reason.
-				} else {
-					$this->ticket_uuid = $this->generate_uuid();
+					// A saved ticket booking without a uuid keeps the first one it is given, so its QR code, PDF ticket and wallet pass name it the same way on every read.
+					$given = $wpdb->query( $wpdb->prepare("UPDATE " . EM_TICKETS_BOOKINGS_TABLE . " SET ticket_uuid=%s WHERE ticket_booking_id=%d AND (ticket_uuid='' OR ticket_uuid IS NULL)", $this->ticket_uuid, $this->ticket_booking_id) );
+					if( !$given ){
+						$uuid = $wpdb->get_var( $wpdb->prepare("SELECT ticket_uuid FROM " . EM_TICKETS_BOOKINGS_TABLE . " WHERE ticket_booking_id=%d", $this->ticket_booking_id) );
+						if( !empty($uuid) ) $this->ticket_uuid = $uuid;
+					}
 				}
 			}
 		}else{
@@ -407,7 +412,7 @@ class EM_Ticket_Booking extends EM_Object{
 	public function output($format, $target="html") {
 		$output_string = $format;
 		for ($i = 0 ; $i < EM_CONDITIONAL_RECURSIONS; $i++){
-			preg_match_all('/\{([a-zA-Z0-9_\-,]+)\}(.+?)\{\/\1\}/s', $format, $conditionals);
+			preg_match_all('/\{([a-zA-Z0-9_\-,]+)\}(.+?)\{\/\1\}/s', $output_string, $conditionals);
 			if( count($conditionals[0]) > 0 ){
 				//Check if the language we want exists, if not we take the first language there
 				foreach($conditionals[1] as $key => $condition){
@@ -420,7 +425,7 @@ class EM_Ticket_Booking extends EM_Object{
 					}else{
 						$replacement = '';
 					}
-					$output_string = str_replace($conditionals[0][$key], apply_filters('em_ticket_booking_output_condition', $replacement, $condition, $conditionals[0][$key], $this), $format);
+					$output_string = EM_Object::replace_conditional($output_string, $conditionals[0][$key], apply_filters('em_ticket_booking_output_condition', $replacement, $condition, $conditionals[0][$key], $this));
 				}
 			}
 		}

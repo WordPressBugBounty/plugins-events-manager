@@ -407,11 +407,11 @@ class EM_Withdrawal {
 	 * Whether the booking is still inside the configured withdrawal window, measured from when it was made. Late submissions are still recorded — this flag just lets the operator and notifications distinguish them.
 	 */
 	protected static function within_period( $EM_Booking ) {
-		$made = ! empty( $EM_Booking->booking_date ) ? strtotime( $EM_Booking->booking_date ) : false;
-		if ( ! $made ) {
+		$made = $EM_Booking->date( true );
+		if ( ! $made->valid ) {
 			return true;
 		}
-		return ( time() - $made ) <= ( self::period_days() * DAY_IN_SECONDS );
+		return ( time() - $made->getTimestamp() ) <= ( self::period_days() * DAY_IN_SECONDS );
 	}
 
 	/**

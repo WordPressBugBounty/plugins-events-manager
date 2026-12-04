@@ -339,6 +339,15 @@ function em_bookings_ticket(){
 function em_bookings_single(){
 	global $EM_Booking, $EM_Notices; /* @var $EM_Booking EM_Booking */
 	$id = rand(0,9999);
+	if( !is_object($EM_Booking) || empty($EM_Booking->booking_id) ){
+		// deleted since it was linked to, as a waiting-list entry is once taken up, and the hooks on this page would query it by an empty id
+		?>
+		<div class="wrap <?php em_template_classes('bookings-admin'); ?>">
+			<p><?php esc_html_e('Booking not found.', 'events-manager'); ?></p>
+		</div>
+		<?php
+		return false;
+	}
 	//check that user can access this page
 	if( is_object($EM_Booking) && !$EM_Booking->can_manage() ){
 		?>

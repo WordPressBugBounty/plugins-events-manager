@@ -521,5 +521,36 @@ $orderby_sql";
 		}
 		return apply_filters('em_locations_get_default_search', $args, $array, $defaults);
 	}
+	
+	/**
+	 * Conditions for lists of location countries, regions, states or towns, which are shown without loading each location: published locations only, private ones for users who can read them, and password-protected ones only for their owner or users who can edit others' locations, as on the location's own page.
+	 * @return string SQL conditions on the locations table, starting with AND.
+	 */
+	public static function get_geo_conditions(){
+		global $wpdb;
+		$conds = array('location_status = 1');
+		if( !current_user_can('read_private_locations') ){
+			$conds[] = 'location_private = 0';
+		}
+		if( !current_user_can('edit_others_locations') ){
+			$protected = "EXISTS (SELECT 1 FROM %s p WHERE p.ID = ". EM_LOCATIONS_TABLE .".post_id AND p.post_password != '')";
+			if( !is_multisite() ){
+				$protected = sprintf( $protected, $wpdb->posts );
+			}elseif( EM_MS_GLOBAL && get_site_option('dbem_ms_mainblog_locations') ){
+				$protected = sprintf( $protected, $wpdb->get_blog_prefix( get_current_site()->blog_id ) . 'posts' );
+			}else{
+				// A location's post is on its own blog, or on the main blog when it has none, which is where EM_Location loads it from.
+				$by_blog = array();
+				foreach( array_unique( array_map('absint', $wpdb->get_col('SELECT DISTINCT blog_id FROM '. EM_LOCATIONS_TABLE)) ) as $blog_id ){
+					$by_blog[] = "(COALESCE(blog_id, 0) = {$blog_id} AND ". sprintf( $protected, $wpdb->get_blog_prefix( $blog_id ? $blog_id : get_current_site()->blog_id ) . 'posts' ) .')';
+				}
+				$protected = $by_blog ? '('. implode(' OR ', $by_blog) .')' : '';
+			}
+			if( $protected ){
+				$conds[] = is_user_logged_in() ? '(NOT '. $protected . $wpdb->prepare(' OR location_owner = %d)', get_current_user_id()) : 'NOT '. $protected;
+			}
+		}
+		return apply_filters('em_locations_get_geo_conditions', ' AND '. implode(' AND ', $conds), $conds);
+	}
 }
 ?>

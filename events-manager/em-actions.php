@@ -804,11 +804,8 @@ function em_init_actions_start() {
 			if( !empty($_REQUEST['region']) ){
 				$conds[] = $wpdb->prepare("( location_region = '%s' )", $_REQUEST['region']);
 			}
-			if( !current_user_can('read_private_locations') ){
-				$conds[] = 'location_private = 0';
-			}
-			$cond = (count($conds) > 0) ? "AND ".implode(' AND ', $conds):'';
-			$results = $wpdb->get_col("SELECT DISTINCT location_state FROM " . EM_LOCATIONS_TABLE ." WHERE location_state IS NOT NULL AND location_state != '' AND location_status = 1 $cond ORDER BY location_state");
+			$cond = EM_Locations::get_geo_conditions() . ( $conds ? ' AND '. implode(' AND ', $conds) : '' );
+			$results = $wpdb->get_col("SELECT DISTINCT location_state FROM " . EM_LOCATIONS_TABLE ." WHERE location_state IS NOT NULL AND location_state != '' $cond ORDER BY location_state");
 			if( $_REQUEST['return_html'] ) {
 				//quick shortcut for quick html form manipulation
 				ob_start();
@@ -838,11 +835,8 @@ function em_init_actions_start() {
 			if( !empty($_REQUEST['state']) ){
 				$conds[] = $wpdb->prepare("(location_state = '%s' )", $_REQUEST['state']);
 			}
-			if( !current_user_can('read_private_locations') ){
-				$conds[] = 'location_private = 0';
-			}
-			$cond = (count($conds) > 0) ? "AND ".implode(' AND ', $conds):'';
-			$results = $wpdb->get_col("SELECT DISTINCT location_town FROM " . EM_LOCATIONS_TABLE ." WHERE location_town IS NOT NULL AND location_town != '' AND location_status = 1 $cond  ORDER BY location_town");
+			$cond = EM_Locations::get_geo_conditions() . ( $conds ? ' AND '. implode(' AND ', $conds) : '' );
+			$results = $wpdb->get_col("SELECT DISTINCT location_town FROM " . EM_LOCATIONS_TABLE ." WHERE location_town IS NOT NULL AND location_town != '' $cond ORDER BY location_town");
 			if( $_REQUEST['return_html'] ) {
 				//quick shortcut for quick html form manipulation
 				ob_start();
@@ -866,11 +860,8 @@ function em_init_actions_start() {
 			if( !empty($_REQUEST['country']) ){
 				$conds[] = $wpdb->prepare("(location_country = '%s' )", $_REQUEST['country']);
 			}
-			if( !current_user_can('read_private_locations') ){
-				$conds[] = 'location_private = 0';
-			}
-			$cond = (count($conds) > 0) ? "AND ".implode(' AND ', $conds):'';
-			$results = $wpdb->get_results("SELECT DISTINCT location_region AS value FROM " . EM_LOCATIONS_TABLE ." WHERE location_region IS NOT NULL AND location_region != '' AND location_status = 1 $cond  ORDER BY location_region");
+			$cond = EM_Locations::get_geo_conditions() . ( $conds ? ' AND '. implode(' AND ', $conds) : '' );
+			$results = $wpdb->get_results("SELECT DISTINCT location_region AS value FROM " . EM_LOCATIONS_TABLE ." WHERE location_region IS NOT NULL AND location_region != '' $cond ORDER BY location_region");
 			if( $_REQUEST['return_html'] ) {
 				//quick shortcut for quick html form manipulation
 				ob_start();

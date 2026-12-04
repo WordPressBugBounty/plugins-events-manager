@@ -1018,7 +1018,7 @@ class EM_Location extends EM_Object {
 					}else{
 						$replacement = '';
 					}
-					$location_string = str_replace($conditionals[0][$key], apply_filters('em_location_output_condition', $replacement, $condition, $conditionals[0][$key], $this), $location_string);
+					$location_string = EM_Object::replace_conditional($location_string, $conditionals[0][$key], apply_filters('em_location_output_condition', $replacement, $condition, $conditionals[0][$key], $this));
 				}
 			}
 	 	}

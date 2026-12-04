@@ -270,13 +270,10 @@ class Archetypes {
 			$default = $args[0];
 			$archetype = $args[1];
 		} elseif ( count( $args ) === 1 ) {
-			// check if only arg is archetype or default value
-			if ( is_array( $args[0] ) ) {
-				// for now, we only support a single archetype
-				$args[0] = current( $args[0] );
-			}
-			if ( static::is_event( $args[0] ) ) {
-				$archetype = $args[0];
+			// check if only arg is archetype or default value, for now we only support a single archetype in a list
+			$named = is_array( $args[0] ) ? current( $args[0] ) : $args[0];
+			if ( static::is_event( $named ) ) {
+				$archetype = $named;
 			} else {
 				$default = $args[0];
 			}
@@ -292,7 +289,7 @@ class Archetypes {
 					$value = $opt;
 				}
 			}
-			$value = apply_filters( 'em_archetype_get_option_' . $option, $value ?? get_option( $option ), $archetype, $default );
+			$value = apply_filters( 'em_archetype_get_option_' . $option, $value ?? get_option( $option, $default ), $archetype, $default );
 		} else {
 			$value = get_option( $option, $default );
 		}

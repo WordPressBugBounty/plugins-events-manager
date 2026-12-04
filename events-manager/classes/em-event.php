@@ -1481,6 +1481,13 @@ class EM_Event extends EM_Object{
 				$this->event_type = $this->is_repeating() ? 'repeating' : 'single';
 			}
 			$post_array = array();
+			if( empty($this->post_id) && !empty($this->event_id) && $this->is_repeating() ){
+				// with repeated events switched off a repeating event loads without its post, and saving it to a new one would hand every recurrence that post's empty password and slug
+				$post_id = $wpdb->get_var( $wpdb->prepare('SELECT post_id FROM '.EM_EVENTS_TABLE.' WHERE event_id=%d', $this->event_id) );
+				if( !empty($post_id) && get_post_meta($post_id, '_event_id', true) == $this->event_id ){
+					$this->post_id = absint($post_id);
+				}
+			}
 			//Deal with updates to an event
 			if( !empty($this->post_id) ){
 				//get the full array of post data so we don't overwrite anything.
@@ -1924,14 +1931,12 @@ class EM_Event extends EM_Object{
 	 */
 	function delete( $force_delete = false ){
 		if( $this->can_manage('delete_events', 'delete_others_events') ){
-		    if( !is_admin() ){
+			// wp-admin registers these on admin_init, after the action dispatcher has already run on wp_loaded
+			if( !has_action('trashed_post', array('EM_Event_Post_Admin', 'trashed_post')) ){
 				include_once('em-event-post-admin.php');
-				if( !defined('EM_EVENT_DELETE_INCLUDE') ){
-					EM_Event_Post_Admin::init();
-					EM_Event_Recurring_Post_Admin::init();
-					define('EM_EVENT_DELETE_INCLUDE',true);
-				}
-		    }
+				EM_Event_Post_Admin::init();
+				EM_Event_Recurring_Post_Admin::init();
+			}
 		    do_action('em_event_delete_pre', $this);
 			// delete post or just let event meta delete the rest if not an orphan
 			if ( $this->post_id ) {
@@ -1963,6 +1968,13 @@ class EM_Event extends EM_Object{
 		global $wpdb;
 		$result = false;
 		if( $this->can_manage('delete_events', 'delete_others_events') ){
+			if( $this->is_repeating() ){
+				// with repeated events switched off a repeating event has no post, so the post hooks that check this never run
+				include_once('em-event-post-admin.php');
+				if( !EM_Event_Recurring_Post_Admin::can_delete_recurrences( $this ) ){
+					return apply_filters('em_event_delete_meta', false, $this);
+				}
+			}
 			do_action('em_event_delete_meta_event_pre', $this);
 			$result = $wpdb->query ( $wpdb->prepare("DELETE FROM ". EM_EVENTS_TABLE ." WHERE event_id=%d", $this->event_id) );
 			if( $result !== false ){
@@ -3202,7 +3214,7 @@ class EM_Event extends EM_Object{
 					}else{
 						$replacement = '';
 					}
-					$event_string = str_replace($conditionals[0][$key], apply_filters('em_event_output_condition', $replacement, $condition, $conditionals[0][$key], $this), $event_string);
+					$event_string = EM_Object::replace_conditional($event_string, $conditionals[0][$key], apply_filters('em_event_output_condition', $replacement, $condition, $conditionals[0][$key], $this));
 				}
 			}
 	 	}

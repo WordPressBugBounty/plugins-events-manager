@@ -1335,6 +1335,14 @@ class EM_Object {
 	}
 	
 	/**
+	 * Forgets a property set on the fly, which __set() keeps in the dynamic_properties array, so unset() on it takes it away as it would a real property.
+	 * @param string $prop
+	 */
+	public function __unset( $prop ){
+		unset( $this->dynamic_properties[$prop] );
+	}
+	
+	/**
 	 * Returns the id of a particular object in the table it is stored, be it Event (event_id), Location (location_id), Tag, Booking etc.
 	 * @return int 
 	 */
@@ -1439,6 +1447,70 @@ class EM_Object {
 		if( !is_scalar($text) ) return '';
 		if( in_array( $target, array('raw', 'ical', 'email'), true ) ) return (string) $text;
 		return str_replace( array('#_', '#@', '{', '}'), array('&#35;_', '&#35;@', '&#123;', '&#125;'), esc_html( (string) $text ) );
+	}
+	
+	/**
+	 * Escapes a submitted value printed back into a form field, with square brackets encoded since a form printed inside the_content is parsed by do_shortcode afterwards.
+	 * @param string $value
+	 * @param bool $textarea
+	 * @return string
+	 */
+	public static function esc_form_value( $value, $textarea = false ){
+		if( !is_scalar($value) ) return '';
+		$value = $textarea ? esc_textarea( (string) $value ) : esc_attr( (string) $value );
+		return str_replace( array('[', ']'), array('&#91;', '&#93;'), $value );
+	}
+	
+	/**
+	 * Replaces a conditional placeholder block such as {has_location}...{/has_location} in an output string. A block being removed is left as written unless it opens and closes in the same text run or attribute value, since deleting it would otherwise take a quote or the end of a tag with it.
+	 * @param string $string
+	 * @param string $conditional
+	 * @param string $replacement
+	 * @return string
+	 */
+	public static function replace_conditional( $string, $conditional, $replacement ){
+		if( $replacement === '' && !static::conditional_is_contained( $string, $conditional ) ) return $string;
+		return str_replace( $conditional, $replacement, $string );
+	}
+	
+	/**
+	 * Whether every copy of a conditional block in a string opens and closes in the same part of the HTML, either the text between tags or one attribute value.
+	 * @param string $string
+	 * @param string $conditional
+	 * @return bool
+	 */
+	public static function conditional_is_contained( $string, $conditional ){
+		if( strpbrk( $conditional, '<>"\'' ) === false ) return true;
+		if( preg_match_all( '/<!--.*?(?:-->|$)|<[a-zA-Z\/!?](?:[^>"\']+|"[^"]*(?:"|$)|\'[^\']*(?:\'|$))*>?/s', $string, $tags, PREG_OFFSET_CAPTURE ) === false ) return false;
+		$offset = 0;
+		while( ( $start = strpos( $string, $conditional, $offset ) ) !== false ){
+			$end = $start + strlen( $conditional ) - 1;
+			if( static::html_context( $tags[0], $start ) !== static::html_context( $tags[0], $end ) ) return false;
+			$offset = $start + 1;
+		}
+		return true;
+	}
+	
+	/**
+	 * Names the part of the HTML a string position falls in: text, a tag, or one attribute value of a tag.
+	 * @param array $tags Tags and comments matched with PREG_OFFSET_CAPTURE.
+	 * @param int $position
+	 * @return string
+	 */
+	protected static function html_context( $tags, $position ){
+		foreach( $tags as $i => $tag ){
+			if( $position < $tag[1] ) break;
+			if( $position < $tag[1] + strlen( $tag[0] ) ){
+				$relative = $position - $tag[1];
+				preg_match_all( '/"[^"]*(?:"|$)|\'[^\']*(?:\'|$)/', $tag[0], $values, PREG_OFFSET_CAPTURE );
+				foreach( $values[0] as $v => $value ){
+					$closed = strlen( $value[0] ) > 1 && substr( $value[0], -1 ) === $value[0][0];
+					if( $relative > $value[1] && $relative < $value[1] + strlen( $value[0] ) - ( $closed ? 1 : 0 ) ) return "tag $i value $v";
+				}
+				return "tag $i";
+			}
+		}
+		return 'text';
 	}
 	
 	/**
